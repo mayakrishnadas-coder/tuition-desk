@@ -93,7 +93,7 @@
     });
     call = peer.call(room, mine);
     if (!call) return;
-    call.on('stream', s => { gotStream = true; tries = 0; const v = $('tv'); v.srcObject = s; v.muted = !!window.TD_DEMO; v.play().then(() => $('cSound').classList.add('hidden')).catch(() => { v.muted = true; v.play(); $('cSound').classList.remove('hidden'); toast('Tap 🔈 to hear your tutor'); }); $('cWait').classList.add('hidden'); });
+    call.on('stream', s => { gotStream = true; tries = 0; const v = $('tv'); v.srcObject = s; v.muted = !!window.TD_DEMO; v.play().then(() => $('cSound').classList.add('hidden')).catch(() => { v.muted = true; v.play(); $('cSound').classList.remove('hidden'); }); $('cWait').classList.add('hidden'); });
     call.on('close', () => { if (!ended) { wait('Reconnecting…'); clearTimeout(timer); timer = setTimeout(dial, 3000); } });
     const pc = call.peerConnection;
     if (pc) pc.addEventListener('iceconnectionstatechange', () => {
@@ -122,6 +122,8 @@
   $('cMic').onclick = () => { const a = mine && mine.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; $('cMic').textContent = a.enabled ? '🎤' : '🔇'; $('cMic').classList.toggle('off', !a.enabled); };
   $('cHand').onclick = () => { send({ t: 'hand' }); toast('Your tutor has been notified ✋'); };
   $('cFull').onclick = () => { const r = $('room'); document.fullscreenElement ? document.exitFullscreen() : (r.requestFullscreen ? r.requestFullscreen() : $('tv').webkitEnterFullscreen && $('tv').webkitEnterFullscreen()); };
-  $('cSound').onclick = () => { const v = $('tv'); v.muted = false; v.play(); $('cSound').classList.add('hidden'); };
+  function unmute() { if (window.TD_DEMO) return; const v = $('tv'); if (v.muted && v.srcObject) { v.muted = false; v.play().catch(() => {}); } $('cSound').classList.toggle('hidden', !v.muted); }
+  $('cSound').onclick = unmute;
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, unmute, true));
   let hideBar; $('room').addEventListener('pointermove', () => { $('cBar').classList.remove('faded'); clearTimeout(hideBar); hideBar = setTimeout(() => $('cBar').classList.add('faded'), 4000); });
 })();

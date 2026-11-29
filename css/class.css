@@ -17,3 +17,5 @@ body.cls{background:#0b0f14;color:#fff;overflow:hidden}
 #cSound{background:#0f766e}
 .c-room .btn{color:var(--ink)}
 @media (orientation:landscape) and (max-height:500px){.c-me{width:16vw}}
+.c-sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:#0f766e;color:#fff;border:0;border-radius:30px;padding:16px 26px;font:inherit;font-size:18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.75}}

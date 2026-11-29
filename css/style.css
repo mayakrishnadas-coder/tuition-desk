@@ -382,3 +382,5 @@ body.is-demo .practice-link{display:none}
   body[data-view=board] .live-bar{padding:4px 6px}
   .stage{max-width:calc((100dvh - 150px) * 16 / 9)}
 }
+.live-sound{position:absolute;left:10px;bottom:170px;z-index:16;background:#b42318;color:#fff;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:pulse 1.4s infinite}
+@media (max-width:900px){.live-sound{bottom:100px}}

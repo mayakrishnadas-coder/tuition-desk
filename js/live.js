@@ -34,10 +34,11 @@ const Live = (() => {
     if (typeof Peer === 'undefined') { toast('Live class could not load (check internet). Use Google Meet for now.', 5000); return false; }
     try { if (App.feature('watchdog') && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
     stu = s; onEnd = opts.onEnd; room = roomOf(s); started = Date.now(); studentIn = false;
+    actx = new (window.AudioContext || window.webkitAudioContext)(); try { actx.resume(); } catch (e) {}
     try { cam = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: { width: 640, height: 360 } }); }
     catch (e) { try { cam = await navigator.mediaDevices.getUserMedia({ audio: true }); toast('Camera not available – the student will see the board only.', 4000); } catch (e2) { cam = null; toast('Microphone blocked – allow it in the address bar so the student can hear you.', 6000); } }
     if (cam && cam.getVideoTracks().length) { camVid.srcObject = new MediaStream(cam.getVideoTracks()); camVid.play().catch(() => {}); }
-    actx = new (window.AudioContext || window.webkitAudioContext)(); dest = actx.createMediaStreamDestination(); micGain = actx.createGain();
+    dest = actx.createMediaStreamDestination(); micGain = actx.createGain();
     if (cam && cam.getAudioTracks().length) actx.createMediaStreamSource(new MediaStream(cam.getAudioTracks())).connect(micGain).connect(dest);
     comp = document.createElement('canvas'); comp.width = CW; comp.height = CH; cx = comp.getContext('2d');
     out = comp.captureStream(20); dest.stream.getAudioTracks().forEach(t => out.addTrack(t));
@@ -105,7 +106,7 @@ const Live = (() => {
   /* ---------- student stream ---------- */
   function studentJoined(st) {
     studentIn = true;
-    const v = $('liveStudentVid'); v.srcObject = st; v.muted = false; v.play().catch(() => { v.muted = true; v.play(); toast('Click the student video to hear them.'); });
+    const v = $('liveStudentVid'); v.srcObject = st; v.muted = false; v.play().then(soundUi).catch(() => { v.muted = true; v.play(); soundUi(); });
     $('liveStudentBox').classList.remove('hidden'); $('liveStudentName').textContent = stu.name.split(' ')[0];
     status('on', stu.name.split(' ')[0] + ' is watching');
     Watch.start(v, st);
@@ -114,6 +115,19 @@ const Live = (() => {
   function studentLeft() {
     studentIn = false; status('wait', stu.name.split(' ')[0] + ' left. Waiting to re-join…');
     $('liveStudentBox').classList.add('hidden'); Watch.pause('left');
+  }
+  /* sound: browsers start audio only after a click on the page */
+  function soundUi() {
+    const v = $('liveStudentVid'), b = $('liveSound'); if (!b) return;
+    const off = (studentIn && v.muted) || (actx && actx.state === 'suspended');
+    b.classList.toggle('hidden', !off);
+    b.textContent = actx && actx.state === 'suspended' ? '🔇 Click here to turn on sound' : '🔇 Click to hear ' + (stu ? stu.name.split(' ')[0] : 'student');
+  }
+  function wakeSound() {
+    if (!peer) return;
+    if (actx && actx.state === 'suspended') actx.resume().then(soundUi).catch(() => {});
+    const v = $('liveStudentVid'); if (studentIn && v.muted) { v.muted = false; v.play().catch(() => {}); }
+    soundUi();
   }
   function onData(m) {
     if (!m || !m.t) return;
@@ -184,7 +198,9 @@ const Live = (() => {
     $('livePip').onchange = e => pip = e.target.checked;
     $('liveMic').onclick = () => { if (!micGain) return; const off = micGain.gain.value > 0; micGain.gain.value = off ? 0 : 1; $('liveMic').textContent = off ? '🔇 Mic off' : '🎤 Mic on'; $('liveMic').classList.toggle('off', off); };
     $('liveCopy').onclick = () => { navigator.clipboard.writeText(link(stu)); toast('Student link copied.'); };
-    $('liveStudentVid').onclick = e => { e.target.muted = false; e.target.play(); };
+    $('liveStudentVid').onclick = wakeSound;
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wakeSound, true));
+    setInterval(() => { if (peer) soundUi(); }, 2000);
     document.addEventListener('board-media', e => {
       const m = e.detail; if (!actx || !m) return;
       if (m.kind === 'video') { try { const src = actx.createMediaElementSource(m.el); src.connect(dest); src.connect(actx.destination); m.el.muted = false; } catch (err) {} }
@@ -296,5 +312,5 @@ const Live = (() => {
     $('liveWatch').onclick = () => Watch.toggle();
     $('liveAlarmOk').onclick = () => $('liveAlarm').classList.add('hidden');
   }
-  return { init, start, stop, setMode, link, isOn, get student() { return stu; } };
+  return { init, start, stop, setMode, link, isOn, get student() { return stu; }, audioState: () => ({ ctx: actx && actx.state, studentMuted: $('liveStudentVid').muted, mic: !!(cam && cam.getAudioTracks().length), micOn: micGain ? micGain.gain.value > 0 : null }) };
 })();
