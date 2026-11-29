@@ -63,6 +63,7 @@
   function show(view) {
     const need = { board: 'board', studio: 'notes', tests: 'tests' }[view]; if (need && !feature(need)) view = 'today';
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    document.body.dataset.view = view;
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view || (view === 'student' && b.dataset.view === 'students')));
     ({ today: renderToday, students: renderStudents, studio: renderStudio, tests: renderTests, settings: renderSettings, board: renderBoardOwners }[view] || (() => {}))();
     window.scrollTo(0, 0);

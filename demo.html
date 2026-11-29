@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice room · Tuition Desk</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  html,body{height:100%;overflow:hidden}
+  .pr-top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);height:52px}
+  .pr-top h1{font-size:16px;margin:0}
+  .pr-top .prog{flex:1;max-width:260px;height:8px;background:#eef0f3;border-radius:4px;overflow:hidden}
+  .pr-top .prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .pr-tabs{display:none}
+  .pr-grid{display:grid;grid-template-columns:300px 1fr 340px;height:calc(100% - 52px)}
+  .pr-guide{overflow:auto;background:#fff;border-right:1px solid var(--line);padding:12px}
+  .pr-tutor{position:relative;background:#e9ecf0}
+  .pr-tutor iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  .pr-stu{overflow:auto;background:#f3f5f7;border-left:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px}
+  .phone{width:100%;max-width:300px;margin:0 auto;aspect-ratio:9/16;max-height:52vh;border:10px solid #111;border-radius:26px;overflow:hidden;background:#000;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .phone iframe{width:100%;height:100%;border:0;display:block}
+  .phone.land{aspect-ratio:16/9;max-width:100%}
+  .sim{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .sim h3{margin:0;font-size:14px}
+  .sim-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .sim-btns .btn{justify-content:center;font-size:13px;padding:7px 8px;white-space:normal;text-align:center}
+  .sim-btns .btn.on{background:#fdecea;border-color:#f3c2bd;color:#b42318}
+  .step{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+  .step.done{background:#f3faf9;border-color:#cfe9e5}
+  .step .ck{width:22px;height:22px;border-radius:50%;border:2px solid #cbd2da;flex:none;display:grid;place-items:center;font-size:13px;color:#fff;cursor:pointer;margin-top:1px}
+  .step.done .ck{background:var(--accent);border-color:var(--accent)}
+  .step b{display:block;font-size:14px}
+  .step p{margin:3px 0 6px;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .step .row-gap{flex-wrap:wrap}
+  .sec-t{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--muted);margin:14px 0 6px}
+  .intro{background:#f3faf9;border:1px solid #cfe9e5;border-radius:10px;padding:10px;font-size:13px;line-height:1.5;margin-bottom:6px}
+  @media (max-width:900px){
+    .pr-top{height:auto;flex-wrap:wrap}
+    .pr-tabs{display:flex;gap:4px;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line)}
+    .pr-tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px;font:inherit;font-weight:600;color:var(--muted)}
+    .pr-tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .pr-grid{display:block;height:calc(100% - 104px);position:relative}
+    .pr-grid>*{position:absolute;inset:0;visibility:hidden}
+    .pr-grid>.show{visibility:visible}
+    .phone{max-height:46vh}
+  }
+</style>
+</head>
+<body>
+<div class="pr-top">
+  <div class="brand-mark">TD</div><h1>Practice room</h1>
+  <div class="prog"><i id="prog"></i></div><span class="muted small" id="progTxt"></span>
+  <span class="grow"></span>
+  <button class="btn sm" id="resetGuide">Restart guide</button>
+  <a class="btn sm" href="index.html">Go to real Tuition Desk →</a>
+</div>
+<div class="pr-tabs" id="prTabs"><button data-p="guide">📋 Guide</button><button data-p="tutor" class="active">🧑‍🏫 Tutor</button><button data-p="stu">📱 Student</button></div>
+<div class="pr-grid">
+  <aside class="pr-guide" id="p-guide">
+    <div class="intro">This is a safe practice copy of Tuition Desk with sample students. You are the <b>tutor</b> in the middle. On the right is a <b>pretend student</b> on a phone, so you can see exactly what they see. Nothing is sent to WhatsApp, Google or anyone.</div>
+    <div id="steps"></div>
+  </aside>
+  <section class="pr-tutor show" id="p-tutor">
+    <iframe id="tutor" src="index.html?demo=1" allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write" allowfullscreen></iframe>
+  </section>
+  <aside class="pr-stu" id="p-stu">
+    <div class="row-gap"><b>Student's phone</b><span class="grow"></span>
+      <select id="who"><option value="demodiya|Diya">Diya (Class 7)</option><option value="demoarjun|Arjun">Arjun (Class 5)</option><option value="demorohan|Rohan">Rohan (Class 9)</option></select>
+      <button class="btn sm" id="rot" title="Turn the phone">⟳</button></div>
+    <div class="phone" id="phone"><iframe id="stu" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
+    <div class="sim">
+      <h3>Pretend to be the student</h3>
+      <p class="muted small" style="margin:0">Use these to see how the attention watchdog reacts on your side.</p>
+      <div class="sim-btns">
+        <button class="btn primary" data-sim="join">▶ Join class</button>
+        <button class="btn" data-sim="hand">✋ Raise hand</button>
+        <button class="btn" data-sim="hidden" data-toggle>📲 Switch to another app</button>
+        <button class="btn" data-sim="away" data-toggle>👀 Look away</button>
+        <button class="btn" data-sim="noface" data-toggle>🚶 Walk away from camera</button>
+        <button class="btn" data-sim="cam" data-toggle data-inv>📷 Turn camera off</button>
+      </div>
+      <button class="btn" data-sim="normal" style="justify-content:center">🙂 Back to paying attention</button>
+    </div>
+  </aside>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const tutor = $('tutor'), stu = $('stu');
+  const STEPS = [
+    { sec: 'Before the class' },
+    { id: 'student', t: 'Add a student', d: 'Students → + Add student. Fill name, class, parent and WhatsApp number, tick subjects, set a timing, and Save. (Sample students are already there too.)', go: 'students', hl: '#btnAddStudent', ev: ['student'] },
+    { id: 'whatsapp', t: 'Send the Meet link on WhatsApp', d: 'On Today, press 🎥 Meet → WhatsApp on a class card. In practice mode you see the message instead of WhatsApp opening.', go: 'today', hl: '[data-meetwa]', ev: ['whatsapp'] },
+    { sec: 'Start the class' },
+    { id: 'live', t: 'Start the class', d: 'On Today press ▶ Start class on Diya\'s card. The whiteboard opens and the live class starts. Allow the camera/microphone if asked (or skip – it still works).', go: 'today', hl: '[data-start]', ev: ['live'] },
+    { id: 'joined', t: 'Let the student join', d: 'On the student\'s phone (right side, or the Student tab on a phone) press ▶ Join class. Your bar turns green: "Diya is watching". You will see her small video at the bottom-left of the board.', side: true, ev: ['joined'] },
+    { sec: 'Whiteboard' },
+    { id: 'pen', t: 'Write with the pen', d: 'Pick ✏️ and a colour, then write on the board with mouse, touchpad, finger or stylus. Watch it appear on the student\'s phone.', go: 'board', hl: '.tool[data-tool="pen"]', ev: ['tool-pen'] },
+    { id: 'hl', t: 'Highlight and erase', d: 'Use 🖍️ to highlight and 🧽 to rub out parts.', go: 'board', hl: '.tool[data-tool="highlighter"]', ev: ['tool-highlighter', 'tool-eraser'] },
+    { id: 'shapes', t: 'Lines, arrows, shapes and text', d: 'Try ╱ ➜ ▭ ◯ and T (type, then click outside). Hold Shift for a perfect square or circle.', go: 'board', hl: '.tool[data-tool="rect"]', ev: ['tool-rect', 'tool-ellipse', 'tool-arrow', 'tool-line', 'tool-text'] },
+    { id: 'undo', t: 'Undo a mistake', d: 'Press ↶ (or Ctrl+Z). ↷ brings it back.', go: 'board', hl: '#bUndo', ev: ['undo'] },
+    { id: 'bg', t: 'Change the page style', d: 'Use the "Plain" menu: Ruled for writing, Graph for maths, Blackboard or Greenboard.', go: 'board', hl: '#bgSel', ev: ['background'] },
+    { id: 'page', t: 'Add a new page', d: '+ Page adds a fresh page; ‹ › move between pages.', go: 'board', hl: '#pAdd', ev: ['page'] },
+    { id: 'laser', t: 'Point with the laser', d: 'Pick 🔴 and move over the board – a red dot shows the student where to look.', go: 'board', hl: '.tool[data-tool="laser"]', ev: ['tool-laser'] },
+    { sec: 'Pictures, PDFs, videos' },
+    { id: 'image', t: 'Show a picture or PDF', d: 'Use 🖼 Image or 📄 PDF to open your own files – each page becomes a board page you can write on. Or try a sample:', go: 'board', hl: 'label.tbtn.file', act: ['sample-image', 'Insert sample picture'], ev: ['image'] },
+    { id: 'video', t: 'Play a video', d: '▶ Video plays a YouTube link or a video file from your computer. Try the sample video – the student sees it too.', go: 'board', hl: '#bMedia', act: ['sample-video', 'Play sample video'], ev: ['video'] },
+    { sec: 'What the student sees' },
+    { id: 'camera', t: 'Show yourself instead of the board', d: 'In the red Live bar press 📷 Me – the student now sees your camera. (Needs a camera.)', go: 'board', hl: '#liveModes', ev: ['mode-camera'] },
+    { id: 'pip', t: 'Board + your face', d: 'Press 🧑‍🏫 Whiteboard again and tick "My face in corner".', go: 'board', hl: '#livePip', ev: ['pip'] },
+    { id: 'screen', t: 'Share your screen (optional)', d: '🖥 My screen shares any window – use this for YouTube or other apps. Choose a window and press Share.', go: 'board', hl: '#liveModes', ev: ['mode-screen'] },
+    { sec: 'Attention watchdog' },
+    { id: 'alarm', t: 'Get an attention alarm', d: 'On the student\'s phone panel, press "📲 Switch to another app" (or "👀 Look away"). After a few seconds you hear a beep and see a red alert. Press "🙂 Back to paying attention" to clear it.', side: true, ev: ['alarm'] },
+    { id: 'hand', t: 'Student raises a hand', d: 'Press ✋ Raise hand in the student panel – you get a sound and a message.', side: true, ev: ['hand'] },
+    { sec: 'Finish' },
+    { id: 'present', t: 'Present full screen', d: '⛶ Present makes the board fill your screen. Press Esc to come back.', go: 'board', hl: '#bPresent', ev: ['present'] },
+    { id: 'end', t: 'End the class', d: 'Press End class in the Live bar. The student sees "The class has ended".', go: 'board', hl: '#liveEnd', ev: ['end'] },
+    { id: 'features', t: 'Turn extra features on or off', d: 'Settings → Features: switch on Attendance, Notes & Papers (AI), Tests, Parent portal and more, then explore them here safely.', go: 'settings', hl: '#featList', ev: ['features'] }
+  ];
+  let done = {}; try { done = JSON.parse(localStorage.getItem('td.demo.guide')) || {}; } catch (e) {}
+  const real = STEPS.filter(s => s.id);
+  function render() {
+    $('steps').innerHTML = STEPS.map(s => s.sec ? `<div class="sec-t">${s.sec}</div>` :
+      `<div class="step ${done[s.id] ? 'done' : ''}" data-id="${s.id}"><div class="ck" data-tick="${s.id}">✓</div><div><b>${s.t}</b><p>${s.d}</p>
+       <div class="row-gap">${s.go || s.hl ? `<button class="btn sm" data-show="${s.id}">Show me</button>` : ''}${s.side ? `<button class="btn sm" data-showstu="1">Go to student</button>` : ''}${s.act ? `<button class="btn sm primary" data-act="${s.act[0]}">${s.act[1]}</button>` : ''}</div></div></div>`).join('');
+    const n = real.filter(s => done[s.id]).length;
+    $('prog').style.width = (n * 100 / real.length) + '%'; $('progTxt').textContent = `${n} of ${real.length} done`;
+    if (n === real.length) toast('🎉 All done – you are ready for a real class!', 5000);
+  }
+  const save = () => localStorage.setItem('td.demo.guide', JSON.stringify(done));
+  function toast(m, ms = 3000) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+  const post = m => tutor.contentWindow.postMessage(m, location.origin);
+  const narrow = () => matchMedia('(max-width:900px)').matches;
+  function panel(p) { document.querySelectorAll('#prTabs button').forEach(b => b.classList.toggle('active', b.dataset.p === p)); ['guide', 'tutor', 'stu'].forEach(x => $('p-' + x).classList.toggle('show', x === p)); }
+  $('prTabs').onclick = e => { const b = e.target.closest('button'); if (b) panel(b.dataset.p); };
+  $('steps').onclick = e => {
+    const t = e.target;
+    if (t.dataset.tick) { done[t.dataset.tick] = !done[t.dataset.tick]; save(); render(); }
+    if (t.dataset.show) { const s = STEPS.find(x => x.id === t.dataset.show); post({ tdGo: s.go, tdHighlight: s.hl }); if (narrow()) panel('tutor'); }
+    if (t.dataset.showstu) { if (narrow()) panel('stu'); else $('p-stu').animate([{ background: '#d1fae5' }, { background: '#f3f5f7' }], 1200); }
+    if (t.dataset.act) { post({ tdAction: t.dataset.act }); if (narrow()) panel('tutor'); }
+  };
+  $('resetGuide').onclick = () => { done = {}; save(); render(); };
+  window.addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || !e.data.tdDemo) return;
+    const ev = e.data.tdDemo; let changed = false;
+    real.forEach(s => { if (!done[s.id] && s.ev && s.ev.includes(ev)) { done[s.id] = true; changed = true; toast('✓ ' + s.t); } });
+    if (changed) { save(); render(); }
+  });
+
+  /* student phone */
+  function loadStudent() { const [r, n] = $('who').value.split('|'); stu.src = `class.html?demo=1&r=${r}&n=${n}`; document.querySelectorAll('[data-toggle]').forEach(b => b.classList.remove('on')); }
+  $('who').onchange = loadStudent; loadStudent();
+  $('rot').onclick = () => $('phone').classList.toggle('land');
+  document.querySelector('.sim').onclick = e => {
+    const b = e.target.closest('[data-sim]'); if (!b) return;
+    const k = b.dataset.sim;
+    if (b.hasAttribute('data-toggle')) {
+      b.classList.toggle('on'); const on = b.classList.contains('on');
+      stu.contentWindow.postMessage({ sim: k, v: b.hasAttribute('data-inv') ? !on : on }, location.origin);
+    } else {
+      if (k === 'normal') document.querySelectorAll('[data-toggle]').forEach(x => x.classList.remove('on'));
+      stu.contentWindow.postMessage({ sim: k }, location.origin);
+    }
+  };
+  render();
+  if (narrow()) panel('guide');
+})();
+</script>
+</body>
+</html>

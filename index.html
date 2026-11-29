@@ -33,6 +33,7 @@
     <button data-view="settings">Settings</button>
   </nav>
   <div id="syncState" class="sync" title="Sync status">Local</div>
+  <a class="btn sm practice-link" href="demo.html" title="Practise with sample students">🎓 Practice</a>
 </header>
 
 <main>
@@ -149,7 +150,7 @@
       </div>
     </div>
     <div class="board-meta">
-      <div class="row-gap"><select id="boardOwner" title="Whose board"></select></div>
+      <div class="row-gap"><button class="tbtn board-exit" data-go="today" title="Menu">☰</button><select id="boardOwner" title="Whose board"></select></div>
       <div class="pager">
         <button class="tbtn" id="pPrev">‹</button><span id="pInfo">1 / 1</span><button class="tbtn" id="pNext">›</button>
         <button class="tbtn" id="pAdd">+ Page</button><button class="tbtn" id="pDel">− Page</button>
@@ -435,6 +436,7 @@
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
+<script>if (window.TD_DEMO) document.write('<script src="js/peer-local.js"><\/script><script src="js/demo.js"><\/script>');</script>
 <script src="js/docs.js"></script>
 <script src="js/board.js"></script>
 <script src="js/live.js"></script>

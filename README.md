@@ -5,6 +5,10 @@ Online one-to-one tuition desk for Classes 4–9 (CBSE and Kerala State syllabus
 - **Tutor page:** https://mayakrishnadas-coder.github.io/tuition-desk/
 - **Parent / student portal:** https://mayakrishnadas-coder.github.io/tuition-desk/portal.html
 
+**Practice room:** https://mayakrishnadas-coder.github.io/tuition-desk/demo.html has sample students, a pretend student phone and a step-by-step guide. Nothing is sent anywhere.
+
+Works on laptops and phones in Chrome, Edge or Safari.
+
 ## Basic features (on by default)
 1. **Google Meet + WhatsApp:** create a Meet link (in mayakrishnadas@gmail.com) and send it to the parent.
 2. **Whiteboard:** full marking tools for the tutor.

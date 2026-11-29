@@ -13,7 +13,40 @@
 
   function ice() { return { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }].concat(window.TD_TURN ? [window.TD_TURN] : []) } }; }
 
+  /* ---------- practice mode: cartoon student + simulator controls ---------- */
+  const SIM = { away: false, noface: false, cam: true };
+  function cartoonStream() {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 240; const x = c.getContext('2d'); let t = 0;
+    setInterval(() => {
+      t++; x.fillStyle = '#cfe7f5'; x.fillRect(0, 0, 320, 240); x.fillStyle = '#8b5e3c'; x.fillRect(0, 190, 320, 50);
+      if (!SIM.cam) { x.fillStyle = '#000'; x.fillRect(0, 0, 320, 240); return; }
+      if (SIM.noface) { x.fillStyle = '#6b7280'; x.fillRect(110, 120, 100, 70); x.font = '600 16px sans-serif'; x.fillStyle = '#334155'; x.fillText('(empty chair)', 108, 110); return; }
+      const dx = SIM.away ? 45 : 0;
+      x.fillStyle = '#2563eb'; x.fillRect(95, 165, 130, 75);
+      x.fillStyle = '#f2c29b'; x.beginPath(); x.arc(160 + dx * 0.3, 115, 52, 0, 7); x.fill();
+      x.fillStyle = '#1f2937'; x.beginPath(); x.arc(160 + dx * 0.3, 92, 54, Math.PI, 0); x.fill();
+      const blink = t % 60 < 3; x.fillStyle = '#111';
+      [-18, 18].forEach(o => { blink ? x.fillRect(148 + o + dx, 112, 16, 3) : (x.beginPath(), x.arc(156 + o + dx, 113, 5, 0, 7), x.fill()); });
+      x.strokeStyle = '#7c2d12'; x.lineWidth = 3; x.beginPath(); x.arc(160 + dx, 132, 12, 0.2, Math.PI - 0.2); x.stroke();
+    }, 80);
+    const s = c.captureStream(12);
+    try { const a = new AudioContext(); s.addTrack(a.createMediaStreamDestination().stream.getAudioTracks()[0]); } catch (e) {}
+    return s;
+  }
+  window.addEventListener('message', e => {
+    if (!window.TD_DEMO || e.origin !== location.origin || !e.data || !e.data.sim) return;
+    const m = e.data;
+    if (m.sim === 'join' && !$('join').classList.contains('hidden')) $('jBtn').click();
+    if (m.sim === 'hidden') { send({ t: 'vis', hidden: m.v }); $('room').classList.toggle('sim-away', !!m.v); }
+    if (m.sim === 'cam') { SIM.cam = m.v; send({ t: 'cam', on: m.v }); }
+    if (m.sim === 'noface') { SIM.noface = m.v; send({ t: 'demo-sig', k: 'noface', v: m.v }); }
+    if (m.sim === 'away') { SIM.away = m.v; send({ t: 'demo-sig', k: 'away', v: m.v }); }
+    if (m.sim === 'hand') $('cHand').click();
+    if (m.sim === 'normal') { Object.assign(SIM, { away: false, noface: false, cam: true }); $('room').classList.remove('sim-away'); send({ t: 'vis', hidden: false }); send({ t: 'cam', on: true }); send({ t: 'demo-sig', k: 'noface', v: false }); send({ t: 'demo-sig', k: 'away', v: false }); }
+  });
+
   async function myStream() {
+    if (window.TD_DEMO) return cartoonStream();
     try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }); }
     catch (e) {
       toast('Camera is blocked – please allow camera so your tutor can see you.', 5000);
@@ -60,7 +93,7 @@
     });
     call = peer.call(room, mine);
     if (!call) return;
-    call.on('stream', s => { gotStream = true; tries = 0; const v = $('tv'); v.srcObject = s; v.muted = false; v.play().then(() => $('cSound').classList.add('hidden')).catch(() => { v.muted = true; v.play(); $('cSound').classList.remove('hidden'); toast('Tap 🔈 to hear your tutor'); }); $('cWait').classList.add('hidden'); });
+    call.on('stream', s => { gotStream = true; tries = 0; const v = $('tv'); v.srcObject = s; v.muted = !!window.TD_DEMO; v.play().then(() => $('cSound').classList.add('hidden')).catch(() => { v.muted = true; v.play(); $('cSound').classList.remove('hidden'); toast('Tap 🔈 to hear your tutor'); }); $('cWait').classList.add('hidden'); });
     call.on('close', () => { if (!ended) { wait('Reconnecting…'); clearTimeout(timer); timer = setTimeout(dial, 3000); } });
     const pc = call.peerConnection;
     if (pc) pc.addEventListener('iceconnectionstatechange', () => {

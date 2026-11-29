@@ -16,7 +16,7 @@ const Board = (() => {
   const DB = (() => {
     let dbp;
     const open = () => dbp || (dbp = new Promise((res, rej) => {
-      const r = indexedDB.open('td-boards', 1);
+      const r = indexedDB.open(window.TD_DEMO ? 'td-demo-boards' : 'td-boards', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('boards');
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     }));
@@ -252,9 +252,12 @@ const Board = (() => {
   function ytId(u) {
     const m = String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : null;
   }
-  function playMedia({ url, file }) {
+  function playMedia({ url, file, stream, title }) {
     const body = document.getElementById('mediaBody'); body.innerHTML = '';
-    if (file) {
+    if (stream) {
+      const v = document.createElement('video'); v.controls = false; v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = stream;
+      body.appendChild(v); v.play().catch(() => {}); document.getElementById('mediaTitle').textContent = title || 'Video'; media = { kind: 'video', el: v };
+    } else if (file) {
       const v = document.createElement('video'); v.controls = true; v.autoplay = true; v.src = URL.createObjectURL(file);
       body.appendChild(v); document.getElementById('mediaTitle').textContent = file.name; media = { kind: 'video', el: v };
     } else {
@@ -432,5 +435,5 @@ const Board = (() => {
     return open('general', 'General board');
   }
 
-  return { init, open, addTextPages, render, get owner() { return owner; }, layers: () => ({ bg, ink, tmp, laser, media, W, H }), playMedia, closeMedia };
+  return { init, open, addTextPages, render, get owner() { return owner; }, layers: () => ({ bg, ink, tmp, laser, media, W, H }), playMedia, closeMedia, addImagePage: src => { const p = newPage('plain'); p.img = src; addPage(p, true); } };
 })();

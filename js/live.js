@@ -120,6 +120,7 @@ const Live = (() => {
     if (m.t === 'vis') Watch.signal('hidden', !!m.hidden);
     if (m.t === 'focus') Watch.signal('blur', !m.on);
     if (m.t === 'cam') Watch.signal('camoff', !m.on);
+    if (m.t === 'demo-sig' && window.TD_DEMO) Watch.signal(m.k, !!m.v);
     if (m.t === 'hand') { beep(990, 0.15, 2); toast('✋ ' + stu.name.split(' ')[0] + ' raised a hand', 5000); }
   }
   function send(m) { if (dataConn && dataConn.open) dataConn.send(m); }
@@ -219,7 +220,7 @@ const Live = (() => {
       vid = v; lastTick = Date.now(); clearInterval(timer); timer = setInterval(tick, 800);
       const vt = st.getVideoTracks()[0]; signal('camoff', !vt || vt.readyState !== 'live');
       if (vt) { vt.addEventListener('mute', () => signal('camoff', true)); vt.addEventListener('unmute', () => signal('camoff', false)); vt.addEventListener('ended', () => signal('camoff', true)); }
-      if (on()) loadDetector();
+      if (on() && !window.TD_DEMO) loadDetector();
       pill();
     }
     function pause() { clearInterval(timer); timer = null; since = {}; hideBanner(); pill(); }
@@ -239,7 +240,8 @@ const Live = (() => {
       } catch (e) { console.warn('face detector unavailable', e); det = null; pill(); }
     }
     async function look() {
-      if (!det || !vid || !vid.videoWidth || since.camoff) { delete since.noface; delete since.away; return; }
+      if (!det || !vid || !vid.videoWidth) return;
+      if (since.camoff) { delete since.noface; delete since.away; return; }
       try {
         let faces = [];
         if (det.kind === 'native') faces = (await det.fd.detect(vid)).map(f => ({ kp: (f.landmarks || []).reduce((o, l) => (o[l.type] = l.locations[0], o), {}), box: f.boundingBox }));
@@ -276,11 +278,11 @@ const Live = (() => {
       if (!vid) { el.className = 'live-pill'; el.textContent = '👁 Watchdog: waiting for student'; return; }
       const pct = watched > 30 ? Math.round(100 - distracted * 100 / watched) : null;
       el.className = 'live-pill ' + (state === 'bad' ? 'bad' : state === 'warn' ? 'wait' : 'on');
-      el.textContent = `👁 ${state === 'bad' ? 'Not attentive' : 'Attentive'}${pct != null ? ' · ' + pct + '%' : ''}${detTried && !det ? ' (screen only)' : ''}`;
+      el.textContent = `👁 ${state === 'bad' ? 'Not attentive' : 'Attentive'}${pct != null ? ' · ' + pct + '%' : ''}${detTried && !det ? ' (screen only)' : ''}${window.TD_DEMO ? ' (practice)' : ''}`;
     }
     function showBanner(t) { const b = $('liveAlarm'); b.querySelector('span').textContent = t; b.classList.remove('hidden'); }
     function hideBanner() { const b = $('liveAlarm'); if (b) b.classList.add('hidden'); }
-    function toggle() { enabled = !enabled; if (!enabled) { since = {}; hideBanner(); } else if (vid) loadDetector(); pill(); }
+    function toggle() { enabled = !enabled; if (!enabled) { since = {}; hideBanner(); } else if (vid && !window.TD_DEMO) loadDetector(); pill(); }
     function summary(t0) {
       const mins = Math.round((Date.now() - t0) / 60000);
       return { minutes: mins, attention: watched > 30 ? Math.round(100 - distracted * 100 / watched) : null, alerts: events.length,

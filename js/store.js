@@ -2,8 +2,8 @@
    Data lives in this browser (localStorage) and, once connected, in the
    Google Sheet of the Apps Script web app (mayakrishnadas@gmail.com). */
 const Store = (() => {
-  const LS_DATA = 'td.data.v1';
-  const LS_CONN = 'td.conn.v1';
+  const LS_DATA = window.TD_DEMO ? 'td.demo.data.v1' : 'td.data.v1';
+  const LS_CONN = window.TD_DEMO ? 'td.demo.conn.v1' : 'td.conn.v1';
   const blank = () => ({
     students: [], sessions: [], syllabus: {}, notes: {},
     settings: { tutor: '', cc: '91' }, updatedAt: 0
@@ -18,13 +18,14 @@ const Store = (() => {
     const el = document.getElementById('syncState');
     if (!el) return;
     el.className = 'sync ' + (cls || '');
-    el.textContent = text;
+    el.textContent = window.TD_DEMO ? 'Practice' : text;
   }
 
   function loadLocal() {
     try { const d = JSON.parse(localStorage.getItem(LS_DATA)); if (d) state = Object.assign(blank(), d); } catch (e) {}
     try { const c = JSON.parse(localStorage.getItem(LS_CONN)); if (c) conn = c; } catch (e) {}
     if (!conn.url && window.TD_BACKEND) conn.url = window.TD_BACKEND;
+    if (window.TD_DEMO) conn = { url: 'demo', key: 'demo' };
   }
   function writeLocal() {
     try { localStorage.setItem(LS_DATA, JSON.stringify(state)); }
@@ -32,6 +33,7 @@ const Store = (() => {
   }
 
   async function call(action, payload = {}) {
+    if (window.TD_DEMO && window.DemoAPI) return DemoAPI.call(action, payload);
     if (!conn.url) throw new Error('Google Sheet is not connected (Settings).');
     const res = await fetch(conn.url, {
       method: 'POST',
