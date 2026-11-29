@@ -384,3 +384,9 @@ body.is-demo .practice-link{display:none}
 }
 .live-sound{position:absolute;left:10px;bottom:170px;z-index:16;background:#b42318;color:#fff;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:pulse 1.4s infinite}
 @media (max-width:900px){.live-sound{bottom:100px}}
+.audio-ctl{display:flex;align-items:center;gap:5px;background:#f7f8fa;border:1px solid var(--line);border-radius:10px;padding:3px 6px}
+.audio-ctl .btn.off{background:#fdecea;color:#b42318;border-color:#f3c2bd}
+.audio-ctl input[type=range]{width:70px;accent-color:var(--accent);padding:0}
+.meter{width:42px;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;display:inline-block}
+.meter i{display:block;height:100%;width:0;background:#22c55e;transition:width .12s}
+@media (max-width:900px){.audio-ctl input[type=range]{width:54px}}

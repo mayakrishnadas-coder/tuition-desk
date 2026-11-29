@@ -4,7 +4,7 @@
   const P = new URLSearchParams(location.search);
   const room = 'tdroom-' + (P.get('r') || ''), name = P.get('n') || '', meet = P.get('m') || '';
   const toast = (m, ms = 3000) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); };
-  let peer, conn, call, mine, wake, gotStream = false, tries = 0, timer, ended = false;
+  let peer, conn, call, mine, wake, gotStream = false, tries = 0, timer, ended = false, micLocked = false;
   const MODES = { board: 'Whiteboard', camera: 'Tutor', screen: 'Tutor\'s screen' };
 
   if (name) $('jTitle').textContent = `Hi ${name}!`;
@@ -89,6 +89,7 @@
     conn.on('data', m => {
       if (m.t === 'hello') { if (m.meet) { $('cMeet').href = m.meet; $('jMeet').href = m.meet; } setMode(m.mode); }
       if (m.t === 'mode') setMode(m.mode);
+      if (m.t === 'mic') { micLocked = !!m.lock; setMic(m.on); toast(m.on ? '🎤 Your tutor turned on your microphone' : '🔇 Your tutor turned off your microphone. Press ✋ to ask to speak.', 4000); }
       if (m.t === 'end') { ended = true; wait('The class has ended. Thank you!'); $('cMeet').classList.add('hidden'); try { call.close(); } catch (e) {} }
     });
     call = peer.call(room, mine);
@@ -111,6 +112,7 @@
   function sendState() {
     send({ t: 'vis', hidden: document.hidden });
     const vt = mine && mine.getVideoTracks()[0]; send({ t: 'cam', on: !!(vt && vt.enabled && vt.readyState === 'live') });
+    const at = mine && mine.getAudioTracks()[0]; send({ t: 'micstate', on: !!(at && at.enabled) });
   }
 
   /* attention signals for the tutor's watchdog */
@@ -119,7 +121,8 @@
   window.addEventListener('focus', () => send({ t: 'focus', on: true }));
   window.addEventListener('pagehide', () => send({ t: 'vis', hidden: true }));
 
-  $('cMic').onclick = () => { const a = mine && mine.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; $('cMic').textContent = a.enabled ? '🎤' : '🔇'; $('cMic').classList.toggle('off', !a.enabled); };
+  function setMic(on) { const a = mine && mine.getAudioTracks()[0]; if (!a) return; a.enabled = on; $('cMic').textContent = on ? '🎤' : '🔇'; $('cMic').classList.toggle('off', !on); send({ t: 'micstate', on }); }
+  $('cMic').onclick = () => { const a = mine && mine.getAudioTracks()[0]; if (!a) return; if (micLocked && !a.enabled) { toast('Your tutor has turned off your microphone. Press ✋ to ask to speak.'); return; } setMic(!a.enabled); };
   $('cHand').onclick = () => { send({ t: 'hand' }); toast('Your tutor has been notified ✋'); };
   $('cFull').onclick = () => { const r = $('room'); document.fullscreenElement ? document.exitFullscreen() : (r.requestFullscreen ? r.requestFullscreen() : $('tv').webkitEnterFullscreen && $('tv').webkitEnterFullscreen()); };
   function unmute() { if (window.TD_DEMO) return; const v = $('tv'); if (v.muted && v.srcObject) { v.muted = false; v.play().catch(() => {}); } $('cSound').classList.toggle('hidden', !v.muted); }

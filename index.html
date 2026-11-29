@@ -106,7 +106,17 @@
           <button data-mode="board" class="active">🧑‍🏫 Whiteboard</button><button data-mode="camera">📷 Me</button><button data-mode="screen">🖥 My screen</button>
         </div>
         <label class="check small"><input type="checkbox" id="livePip"> My face in corner</label>
-        <button class="btn sm" id="liveMic">🎤 Mic on</button>
+        <div class="audio-ctl" title="Your voice">
+          <button class="btn sm" id="liveMic">🎤 My mic: On</button>
+          <span class="meter"><i id="lvMe"></i></span>
+          <input type="range" id="liveMicVol" min="0" max="200" value="100" title="My voice level">
+        </div>
+        <div class="audio-ctl" title="Student's voice">
+          <button class="btn sm" id="liveHear">🔊 <span class="stuN">Student</span>: On</button>
+          <span class="meter"><i id="lvStu"></i></span>
+          <input type="range" id="liveStuVol" min="0" max="100" value="100" title="Student's volume on your speaker">
+          <button class="btn sm" id="liveStuMic" title="Turn the student's microphone on or off">🎙 Her mic: On</button>
+        </div>
         <button id="liveWatch" class="live-pill" title="Click to pause / resume the watchdog" data-feature="watchdog">👁 Watchdog</button>
         <span class="grow"></span>
         <span class="live-link" id="liveLinkTxt" title="Student link"></span>

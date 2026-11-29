@@ -13,6 +13,7 @@ const Live = (() => {
   let cam = null, screen = null, actx = null, dest = null, micGain = null, ticker = null;
   const camVid = mkVideo(), scrVid = mkVideo();
   let onEnd = null, started = 0, studentIn = false, retryTimer = null;
+  let anMe = null, anStu = null, meterT = null, stuMicOn = true, stuMicLocked = false, hearOn = true;
 
   function mkVideo() { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; return v; }
   function ice() {
@@ -39,7 +40,10 @@ const Live = (() => {
     catch (e) { try { cam = await navigator.mediaDevices.getUserMedia({ audio: true }); toast('Camera not available – the student will see the board only.', 4000); } catch (e2) { cam = null; toast('Microphone blocked – allow it in the address bar so the student can hear you.', 6000); } }
     if (cam && cam.getVideoTracks().length) { camVid.srcObject = new MediaStream(cam.getVideoTracks()); camVid.play().catch(() => {}); }
     dest = actx.createMediaStreamDestination(); micGain = actx.createGain();
+    micGain.gain.value = (+$('liveMicVol').value || 100) / 100;
     if (cam && cam.getAudioTracks().length) actx.createMediaStreamSource(new MediaStream(cam.getAudioTracks())).connect(micGain).connect(dest);
+    anMe = actx.createAnalyser(); anMe.fftSize = 512; micGain.connect(anMe);
+    clearInterval(meterT); meterT = setInterval(meters, 150);
     comp = document.createElement('canvas'); comp.width = CW; comp.height = CH; cx = comp.getContext('2d');
     out = comp.captureStream(20); dest.stream.getAudioTracks().forEach(t => out.addTrack(t));
     // a worker timer keeps frames flowing even if this tab is in the background
@@ -96,7 +100,7 @@ const Live = (() => {
     peer = call = dataConn = null;
     [cam, screen].forEach(s => s && s.getTracks().forEach(t => t.stop())); cam = screen = null;
     if (out) out.getTracks().forEach(t => t.stop());
-    ticker && ticker.terminate(); ticker = null; try { actx && actx.close(); } catch (e) {} actx = null;
+    ticker && ticker.terminate(); ticker = null; clearInterval(meterT); anMe = anStu = null; try { actx && actx.close(); } catch (e) {} actx = null;
     $('liveStudentVid').srcObject = null; $('liveStudentBox').classList.add('hidden');
     Watch.stop(); ui(false);
     if (!silent && onEnd) onEnd(summary, stu);
@@ -108,6 +112,9 @@ const Live = (() => {
     studentIn = true;
     const v = $('liveStudentVid'); v.srcObject = st; v.muted = false; v.play().then(soundUi).catch(() => { v.muted = true; v.play(); soundUi(); });
     $('liveStudentBox').classList.remove('hidden'); $('liveStudentName').textContent = stu.name.split(' ')[0];
+    v.volume = (+$('liveStuVol').value || 0) / 100; v.muted = v.muted || !hearOn;
+    try { if (st.getAudioTracks().length) { anStu = actx.createAnalyser(); anStu.fftSize = 512; actx.createMediaStreamSource(new MediaStream(st.getAudioTracks())).connect(anStu); } } catch (e) { anStu = null; }
+    if (stuMicLocked) send({ t: 'mic', on: false, lock: true });
     status('on', stu.name.split(' ')[0] + ' is watching');
     Watch.start(v, st);
     beep(660, 0.12, 2);
@@ -119,23 +126,37 @@ const Live = (() => {
   /* sound: browsers start audio only after a click on the page */
   function soundUi() {
     const v = $('liveStudentVid'), b = $('liveSound'); if (!b) return;
-    const off = (studentIn && v.muted) || (actx && actx.state === 'suspended');
+    const off = (studentIn && v.muted && hearOn) || (actx && actx.state === 'suspended');
     b.classList.toggle('hidden', !off);
     b.textContent = actx && actx.state === 'suspended' ? '🔇 Click here to turn on sound' : '🔇 Click to hear ' + (stu ? stu.name.split(' ')[0] : 'student');
   }
   function wakeSound() {
     if (!peer) return;
     if (actx && actx.state === 'suspended') actx.resume().then(soundUi).catch(() => {});
-    const v = $('liveStudentVid'); if (studentIn && v.muted) { v.muted = false; v.play().catch(() => {}); }
+    const v = $('liveStudentVid'); if (studentIn && v.muted && hearOn) { v.muted = false; v.play().catch(() => {}); }
     soundUi();
+  }
+  function level(an) {
+    if (!an) return 0; const b = new Uint8Array(an.fftSize); an.getByteTimeDomainData(b);
+    let p = 0; for (const x of b) p = Math.max(p, Math.abs(x - 128)); return Math.min(1, p / 70);
+  }
+  function meters() { const a = $('lvMe'), b = $('lvStu'); if (a) a.style.width = (level(anMe) * 100) + '%'; if (b) b.style.width = (studentIn ? level(anStu) * 100 : 0) + '%'; }
+  function audioUi() {
+    const n = stu ? stu.name.split(' ')[0] : 'Student';
+    document.querySelectorAll('.stuN').forEach(e => e.textContent = n);
+    const me = micGain && micGain.gain.value > 0;
+    $('liveMic').textContent = me ? '🎤 My mic: On' : '🔇 My mic: Off'; $('liveMic').classList.toggle('off', !me);
+    $('liveHear').innerHTML = (hearOn ? '🔊 ' : '🔈 ') + `<span class="stuN">${n}</span>: ` + (hearOn ? 'On' : 'Muted'); $('liveHear').classList.toggle('off', !hearOn);
+    $('liveStuMic').textContent = (stuMicOn ? '🎙 ' : '🚫 ') + n + "'s mic: " + (stuMicOn ? 'On' : 'Off'); $('liveStuMic').classList.toggle('off', !stuMicOn);
   }
   function onData(m) {
     if (!m || !m.t) return;
+    if (m.t === 'micstate') { stuMicOn = !!m.on; audioUi(); }
     if (m.t === 'vis') Watch.signal('hidden', !!m.hidden);
     if (m.t === 'focus') Watch.signal('blur', !m.on);
     if (m.t === 'cam') Watch.signal('camoff', !m.on);
     if (m.t === 'demo-sig' && window.TD_DEMO) Watch.signal(m.k, !!m.v);
-    if (m.t === 'hand') { beep(990, 0.15, 2); toast('✋ ' + stu.name.split(' ')[0] + ' raised a hand', 5000); }
+    if (m.t === 'hand') { beep(990, 0.15, 2); if (!stuMicOn) toastAction('✋ ' + stu.name.split(' ')[0] + ' wants to speak.', 'Turn on her mic', () => $('liveStuMic').click()); else toast('✋ ' + stu.name.split(' ')[0] + ' raised a hand', 5000); }
   }
   function send(m) { if (dataConn && dataConn.open) dataConn.send(m); }
 
@@ -189,14 +210,18 @@ const Live = (() => {
   function ui(on) {
     $('liveIdle').classList.toggle('hidden', on); $('liveOn').classList.toggle('hidden', !on);
     document.body.classList.toggle('is-live', on);
-    if (on) { $('liveLinkTxt').textContent = link(stu); $('livePip').checked = pip; $('liveMic').textContent = '🎤 Mic on'; $('liveMic').classList.remove('off'); }
+    if (on) { $('liveLinkTxt').textContent = link(stu); $('livePip').checked = pip; hearOn = true; stuMicOn = true; stuMicLocked = false; $('liveStuVol').value = 100; audioUi(); }
   }
   function status(kind, text) { const el = $('liveStatus'); el.className = 'live-pill ' + kind; el.textContent = text; }
 
   function wire() {
     $('liveModes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); };
     $('livePip').onchange = e => pip = e.target.checked;
-    $('liveMic').onclick = () => { if (!micGain) return; const off = micGain.gain.value > 0; micGain.gain.value = off ? 0 : 1; $('liveMic').textContent = off ? '🔇 Mic off' : '🎤 Mic on'; $('liveMic').classList.toggle('off', off); };
+    $('liveMic').onclick = () => { if (!micGain) return; const off = micGain.gain.value > 0; micGain.gain.value = off ? 0 : Math.max(0.1, (+$('liveMicVol').value || 100) / 100); if (!off && +$('liveMicVol').value === 0) $('liveMicVol').value = 100, micGain.gain.value = 1; audioUi(); };
+    $('liveMicVol').oninput = e => { if (!micGain) return; micGain.gain.value = +e.target.value / 100; audioUi(); };
+    $('liveHear').onclick = () => { hearOn = !hearOn; const v = $('liveStudentVid'); v.muted = !hearOn; if (hearOn) v.play().catch(() => {}); audioUi(); };
+    $('liveStuVol').oninput = e => { const v = $('liveStudentVid'); v.volume = +e.target.value / 100; if (+e.target.value > 0 && !hearOn) { hearOn = true; v.muted = false; } audioUi(); };
+    $('liveStuMic').onclick = () => { stuMicOn = !stuMicOn; stuMicLocked = !stuMicOn; send({ t: 'mic', on: stuMicOn, lock: stuMicLocked }); audioUi(); toast(stuMicOn ? 'Student can talk now.' : 'Student\'s microphone turned off. They can press ✋ to ask to speak.'); };
     $('liveCopy').onclick = () => { navigator.clipboard.writeText(link(stu)); toast('Student link copied.'); };
     $('liveStudentVid').onclick = wakeSound;
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wakeSound, true));
@@ -312,5 +337,5 @@ const Live = (() => {
     $('liveWatch').onclick = () => Watch.toggle();
     $('liveAlarmOk').onclick = () => $('liveAlarm').classList.add('hidden');
   }
-  return { init, start, stop, setMode, link, isOn, get student() { return stu; }, audioState: () => ({ ctx: actx && actx.state, studentMuted: $('liveStudentVid').muted, mic: !!(cam && cam.getAudioTracks().length), micOn: micGain ? micGain.gain.value > 0 : null }) };
+  return { init, start, stop, setMode, link, isOn, get student() { return stu; }, audioState: () => ({ me: level(anMe), stu: level(anStu), ctx: actx && actx.state, studentMuted: $('liveStudentVid').muted, mic: !!(cam && cam.getAudioTracks().length), micOn: micGain ? micGain.gain.value > 0 : null }) };
 })();
