@@ -174,13 +174,14 @@ const Board = (() => {
     } else drawItem(tmpX, drawing);
   }
 
-  let laserHide;
+  let laserHide, laser = { on: false }, media = null;
   function moveLaser(e) {
     const dot = document.getElementById('laserDot');
     const r = stage.getBoundingClientRect();
     dot.style.left = (e.clientX - r.left) + 'px'; dot.style.top = (e.clientY - r.top) + 'px';
     dot.classList.remove('hidden');
-    clearTimeout(laserHide); laserHide = setTimeout(() => dot.classList.add('hidden'), 2500);
+    const tr = tmp.getBoundingClientRect(); laser = { x: (e.clientX - tr.left) * W / tr.width, y: (e.clientY - tr.top) * H / tr.height, on: true };
+    clearTimeout(laserHide); laserHide = setTimeout(() => { dot.classList.add('hidden'); laser.on = false; }, 2500);
   }
 
   function openText(e, x, y) {
@@ -255,19 +256,20 @@ const Board = (() => {
     const body = document.getElementById('mediaBody'); body.innerHTML = '';
     if (file) {
       const v = document.createElement('video'); v.controls = true; v.autoplay = true; v.src = URL.createObjectURL(file);
-      body.appendChild(v); document.getElementById('mediaTitle').textContent = file.name;
+      body.appendChild(v); document.getElementById('mediaTitle').textContent = file.name; media = { kind: 'video', el: v };
     } else {
       const id = ytId(url);
       if (!id) { toast('That does not look like a YouTube link.'); return false; }
       const f = document.createElement('iframe');
       f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`;
       f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
-      body.appendChild(f); document.getElementById('mediaTitle').textContent = 'YouTube';
+      body.appendChild(f); document.getElementById('mediaTitle').textContent = 'YouTube'; media = { kind: 'youtube', el: f };
     }
     document.getElementById('mediaBox').classList.remove('hidden');
+    document.dispatchEvent(new CustomEvent('board-media', { detail: media }));
     return true;
   }
-  function closeMedia() { document.getElementById('mediaBody').innerHTML = ''; document.getElementById('mediaBox').classList.add('hidden'); }
+  function closeMedia() { media = null; document.dispatchEvent(new CustomEvent('board-media', { detail: null })); document.getElementById('mediaBody').innerHTML = ''; document.getElementById('mediaBox').classList.add('hidden'); }
 
   /* ---------- export ---------- */
   function loadImg(src) {
@@ -430,5 +432,5 @@ const Board = (() => {
     return open('general', 'General board');
   }
 
-  return { init, open, addTextPages, render, get owner() { return owner; } };
+  return { init, open, addTextPages, render, get owner() { return owner; }, layers: () => ({ bg, ink, tmp, laser, media, W, H }), playMedia, closeMedia };
 })();

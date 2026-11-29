@@ -53,3 +53,11 @@ Sign in to Chrome with mayakrishnadas@gmail.com. "Start class" then opens Meet a
 
 ### If you change the script later
 Go to **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. The URL stays the same.
+
+---
+
+### Live class (student view window)
+- No setup is needed. Start it from **Whiteboard → Start live class**, or from **▶ Start class** on Today.
+- The student needs the link sent on WhatsApp. It works in Chrome or Safari on a phone or laptop. They should tap **Join class** and allow the camera and microphone.
+- Keep the Tuition Desk tab open and in front during class.
+- If a student can't connect on their mobile data, ask them to use Wi-Fi, or use the Google Meet button. If that keeps happening, add a TURN relay server in **Settings → Live class network**. A free account at metered.ca works.

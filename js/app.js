@@ -23,11 +23,45 @@
   const portalUrl = () => { const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + 'portal.html'; return !window.TD_BACKEND && Store.conn.url ? base + '?b=' + encodeURIComponent(Store.conn.url) : base; };
   const meetUrl = u => { if (!u) return ''; const acct = S().settings.meetAccount || 'mayakrishnadas@gmail.com'; return u + (u.includes('?') ? '&' : '?') + 'authuser=' + encodeURIComponent(acct); };
   const levelOf = (s, sub) => (s && s.levels && s.levels[sub]) || 'average';
-  const ensure = () => { const d = S(); ['students', 'sessions', 'content', 'docs', 'tests', 'attention'].forEach(k => d[k] = d[k] || []); d.syllabus = d.syllabus || {}; d.grades = d.grades || {}; d.settings = d.settings || { cc: '91' }; };
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  const ensure = () => { const d = S(); ['students', 'sessions', 'content', 'docs', 'tests', 'attention'].forEach(k => d[k] = d[k] || []); d.syllabus = d.syllabus || {}; d.grades = d.grades || {}; d.settings = d.settings || { cc: '91' }; d.students.forEach(s => { if (!s.room) s.room = rid(); }); };
   let current = null; // student in focus (Quick Answer, studio default)
+
+  /* ============ FEATURES (enable / disable) ============ */
+  const FEATURES = [
+    { k: 'meet', name: 'Google Meet + WhatsApp', desc: 'Create a Meet link and send it to the parent', basic: true },
+    { k: 'board', name: 'Whiteboard', desc: 'Pens, shapes, text, PDFs, pictures, videos', basic: true },
+    { k: 'live', name: 'Live class (student view window)', desc: 'Student sees your whiteboard, camera or screen live', basic: true },
+    { k: 'watchdog', name: 'Attention watchdog', desc: 'Alarm when the student is not attentive', basic: true },
+    { k: 'attendance', name: 'Attendance & class records', desc: 'Present / absent, topic, homework, understanding' },
+    { k: 'notes', name: 'Notes & Papers (AI)', desc: 'Key notes, exercises, homework, tests as PDF; learning levels' },
+    { k: 'tests', name: 'Online tests', desc: 'Assign tests, auto-marking, results' },
+    { k: 'quick', name: 'Quick answer (Ctrl+K)', desc: 'Search notes / ask AI during class' },
+    { k: 'parent', name: 'Parent portal & WhatsApp updates', desc: 'Parent login, class summaries, shared documents' },
+    { k: 'reports', name: 'Progress & report cards', desc: 'Charts and monthly / weekly report PDF' },
+    { k: 'attention', name: 'Special attention notes', desc: 'Private / shared notes about the student' }
+  ];
+  const feature = k => { const f = (S().settings || {}).features || {}; if (k in f) return !!f[k]; const d = FEATURES.find(x => x.k === k); return d ? !!d.basic : true; };
+  window.App = { feature };
+  function applyFeatures() {
+    document.body.className = document.body.className.replace(/\bno-\S+/g, '').trim();
+    FEATURES.forEach(f => { if (!feature(f.k)) document.body.classList.add('no-' + f.k); });
+    if (document.body.classList.contains('no-live') && window.Live && Live.isOn()) Live.stop();
+  }
+  (() => { const st = document.createElement('style'); st.textContent = FEATURES.map(f => `body.no-${f.k} [data-feature~="${f.k}"]{display:none!important}`).join('\n'); document.head.appendChild(st); })();
+  function renderFeatures() {
+    $('featList').innerHTML = ['Basic', 'Optional'].map(g => `<div class="feat-group">${g}</div>` + FEATURES.filter(f => g === 'Basic' ? f.basic : !f.basic).map(f =>
+      `<label class="feat"><span><b>${f.name}</b><span class="muted small">${f.desc}</span></span><span class="switch"><input type="checkbox" data-feat="${f.k}" ${feature(f.k) ? 'checked' : ''}><i></i><em>${feature(f.k) ? 'Enabled' : 'Disabled'}</em></span></label>`).join('')).join('');
+  }
+  $('featList').addEventListener('change', e => {
+    const k = e.target.dataset.feat; if (!k) return;
+    S().settings.features = Object.assign({}, S().settings.features, { [k]: e.target.checked });
+    Store.save(); applyFeatures(); renderFeatures(); toast(FEATURES.find(f => f.k === k).name + (e.target.checked ? ' enabled' : ' disabled'));
+  });
 
   /* ============ navigation ============ */
   function show(view) {
+    const need = { board: 'board', studio: 'notes', tests: 'tests' }[view]; if (need && !feature(need)) view = 'today';
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view || (view === 'student' && b.dataset.view === 'students')));
     ({ today: renderToday, students: renderStudents, studio: renderStudio, tests: renderTests, settings: renderSettings, board: renderBoardOwners }[view] || (() => {}))();
@@ -66,15 +100,16 @@
         const lvl = c.subject ? levelOf(c.s, c.subject) : '';
         return `<div class="card class-card ${x ? 'done' : ''}">
           <div class="top"><div><div class="time">${fmtT(c.time)}</div><div class="muted small">${c.dur} min${c.extra ? ' · extra' : ''}</div></div>
-          <div class="right">${x ? `<span class="badge ${x.status}">${STATUS[x.status]}</span>` : '<span class="badge">Not recorded</span>'}</div></div>
+          <div class="right" data-feature="attendance">${x ? `<span class="badge ${x.status}">${STATUS[x.status]}</span>` : '<span class="badge">Not recorded</span>'}</div></div>
           <div class="who">${esc(c.s.name)}</div>
-          <div class="meta">${esc(clsLabel(c.s))}${c.subject ? ' · ' + esc(c.subject) : ''}${lvl ? ` · <span class="lvl ${lvl}">${LEVELS[lvl]}</span>` : ''}</div>
+          <div class="meta">${esc(clsLabel(c.s))}${c.subject ? ' · ' + esc(c.subject) : ''}${lvl ? `<span data-feature="notes"> · <span class="lvl ${lvl}">${LEVELS[lvl]}</span></span>` : ''}</div>
           ${x && x.topic ? `<div class="meta">Topic: ${esc(x.topic)}</div>` : ''}
           <div class="acts">
             <button class="btn sm primary" data-start="${c.s.id}" data-subj="${esc(c.subject)}">▶ Start class</button>
-            ${x ? '' : `<button class="btn sm" data-quick="present" data-sid="${c.s.id}" data-t="${c.time}" data-dur="${c.dur}" data-subj="${esc(c.subject)}">✓ Present</button>
-            <button class="btn sm" data-quick="absent" data-sid="${c.s.id}" data-t="${c.time}" data-dur="${c.dur}" data-subj="${esc(c.subject)}">✗ Absent</button>`}
-            <button class="btn sm" data-rec="${c.s.id}" data-t="${c.time}" data-dur="${c.dur}" data-subj="${esc(c.subject)}">${x ? 'Edit record' : 'Record class'}</button>
+            <button class="btn sm" data-meetwa="${c.s.id}" data-feature="meet">🎥 Meet → WhatsApp</button>
+            ${x ? '' : `<button class="btn sm" data-feature="attendance" data-quick="present" data-sid="${c.s.id}" data-t="${c.time}" data-dur="${c.dur}" data-subj="${esc(c.subject)}">✓ Present</button>
+            <button class="btn sm" data-feature="attendance" data-quick="absent" data-sid="${c.s.id}" data-t="${c.time}" data-dur="${c.dur}" data-subj="${esc(c.subject)}">✗ Absent</button>`}
+            <button class="btn sm" data-feature="attendance" data-rec="${c.s.id}" data-t="${c.time}" data-dur="${c.dur}" data-subj="${esc(c.subject)}">${x ? 'Edit record' : 'Record class'}</button>
           </div></div>`;
       }).join('');
     }
@@ -99,6 +134,7 @@
     const b = e.target.closest('button'); if (!b) return;
     const d = $('todayDate').value;
     if (b.dataset.start) return startClass(b.dataset.start, b.dataset.subj);
+    if (b.dataset.meetwa) return meetToWhatsApp(stu(b.dataset.meetwa));
     if (b.dataset.quick) {
       const s = stu(b.dataset.sid);
       const x = { id: Store.uid(), studentId: s.id, date: d, time: b.dataset.t, dur: +b.dataset.dur, subject: b.dataset.subj, status: b.dataset.quick };
@@ -117,13 +153,59 @@
     const n = new Date(); openSession({ date: $('todayDate').value || today(), time: `${pad(n.getHours())}:${pad(Math.round(n.getMinutes() / 15) * 15 % 60)}`, dur: 60 });
   };
 
-  function startClass(sid, subject) {
-    const s = stu(sid); current = sid; updateQaContext();
-    if (s.meet) window.open(meetUrl(s.meet), '_blank', 'noopener');
-    else toast('No Meet link saved for ' + s.name + ' – add one in Edit details.', 3500);
-    show('board'); Board.open(s.id, s.name); $('boardOwner').value = s.id;
-    if (subject) qaSubject = subject;
+  async function startClass(sid, subject) {
+    const s = stu(sid); current = sid; if (subject) qaSubject = subject; updateQaContext();
+    if (feature('board')) { show('board'); await Board.open(s.id, s.name); $('boardOwner').value = s.id; }
+    if (feature('live') && feature('board')) { $('liveStudent').value = s.id; return startLive(s); }
+    if (feature('meet')) { if (s.meet) window.open(meetUrl(s.meet), '_blank', 'noopener'); else meetToWhatsApp(s); }
   }
+
+  /* ---- Google Meet → WhatsApp ---- */
+  let meetFor = null;
+  async function meetToWhatsApp(s) {
+    if (s && s.meet) return Docs.wa(s.parentPhone, msgMeet(s));
+    if (s && Store.conn.url) {
+      toast('Creating Google Meet in mayakrishnadas@gmail.com…');
+      try { const out = await Store.call('createMeet', { title: `Tuition – ${s.name} (Class ${s.cls})`, slots: s.slots, start: today(), guests: [s.email].filter(Boolean) });
+        s.meet = out.meet; s.meetEventId = out.eventId; Store.save(); refresh(); return Docs.wa(s.parentPhone, msgMeet(s)); }
+      catch (e) { toast('Could not create automatically: ' + e.message, 4000); }
+    }
+    meetFor = s; window.open('https://meet.google.com/new?authuser=' + encodeURIComponent(S().settings.meetAccount || 'mayakrishnadas@gmail.com'), '_blank', 'noopener');
+    $('meetPaste').value = ''; $('meetKeep').checked = !!s; $('meetKeep').parentElement.classList.toggle('hidden', !s); $('meetDlg').showModal();
+  }
+  $('meetCancel').onclick = () => $('meetDlg').close();
+  $('meetSend').onclick = () => {
+    const u = $('meetPaste').value.trim(); const m = u.match(/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i);
+    if (!m) return toast('Paste a Meet link like https://meet.google.com/abc-defg-hij');
+    const link = 'https://' + m[0];
+    $('meetDlg').close();
+    if (meetFor) { if ($('meetKeep').checked) { meetFor.meet = link; Store.save(); refresh(); } Docs.wa(meetFor.parentPhone, msgMeet(Object.assign({}, meetFor, { meet: link }))); }
+    else { navigator.clipboard && navigator.clipboard.writeText(link); window.open('https://wa.me/?text=' + encodeURIComponent(`Join the online class on Google Meet:\n${link}\n– ${tutor()}`), '_blank', 'noopener'); }
+  };
+  $('btnInstantMeet').onclick = () => { meetFor = null; meetToWhatsApp(null); };
+
+  /* ---- Live class ---- */
+  async function startLive(s) {
+    if (!s) return toast('Choose a student first.');
+    if (!s.room) { s.room = rid(); Store.save(); }
+    const ok = await Live.start(s, { onEnd: liveEnded });
+    if (ok) toastAction(`Live class started. Send ${s.name.split(' ')[0]} the view link?`, 'WhatsApp link', () => Docs.wa(s.parentPhone, msgLive(s)));
+  }
+  function liveEnded(sum, s) {
+    const att = sum.attention != null ? `, attention ${sum.attention}%` : '';
+    if (feature('attendance') && sum.minutes >= 1) {
+      const n = new Date(Date.now() - sum.minutes * 60000);
+      let x = S().sessions.find(y => y.studentId === s.id && y.date === today() && Math.abs(toMin(y.time) - toMin(`${pad(n.getHours())}:${pad(n.getMinutes())}`)) < 90);
+      if (!x) { x = { id: Store.uid(), studentId: s.id, date: today(), time: `${pad(n.getHours())}:${pad(Math.floor(n.getMinutes() / 15) * 15)}`, dur: Math.max(15, Math.round(sum.minutes / 15) * 15), status: 'present' }; S().sessions.push(x); }
+      x.attention = sum.attention; x.alerts = sum.events; Store.save();
+      toastAction(`Class ended (${sum.minutes} min${att}).`, 'Add topic & homework', () => openSession({ id: x.id }));
+    } else toast(`Class ended (${sum.minutes} min${att}, ${sum.alerts} attention alert${sum.alerts === 1 ? '' : 's'}).`, 5000);
+    refresh();
+  }
+  const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
+  $('liveStart').onclick = () => { const s = stu($('liveStudent').value); if (!s) return toast('Choose a student first.'); if (Board.owner !== s.id) { Board.open(s.id, s.name); $('boardOwner').value = s.id; } current = s.id; startLive(s); };
+  $('liveEnd').onclick = () => { if (confirm('End the live class?')) Live.stop(); };
+  $('liveWa').onclick = () => { const s = Live.student; if (s) Docs.wa(s.parentPhone, msgLive(s)); };
 
   /* ============ STUDENTS ============ */
   function monthStats(sid, ym) {
@@ -140,7 +222,7 @@
       list.map(s => { const m = monthStats(s.id, ym);
         return `<tr class="click ${s.active === false ? 'inactive' : ''}" data-sid="${s.id}"><td><b>${esc(s.name)}</b>${s.active === false ? ' <span class="badge">inactive</span>' : ''}<div class="muted small">${esc(s.school || '')}</div></td>
         <td>${esc(s.cls)}<div class="muted small">${esc(s.syllabus)}</div></td>
-        <td>${(s.subjects || []).map(x => `<span class="subj">${esc(x)} <span class="lvl ${levelOf(s, x)}">${LEVELS[levelOf(s, x)]}</span></span>`).join(' ')}</td>
+        <td>${(s.subjects || []).map(x => `<span class="subj">${esc(x)} <span data-feature="notes" class="lvl ${levelOf(s, x)}">${LEVELS[levelOf(s, x)]}</span></span>`).join(' ')}</td>
         <td class="small">${(s.slots || []).map(sl => `${DAYS[sl.day]} ${fmtT(sl.time)}`).join('<br>') || '–'}</td>
         <td>${esc(s.parent || '')}<div class="muted small">${esc(s.parentPhone || '')}</div></td>
         <td>${m.held ? `${m.present}/${m.held} <span class="muted small">(${m.pct}%)</span>` : '<span class="muted">–</span>'}</td></tr>`; }).join('') + '</tbody></table>';
@@ -216,14 +298,19 @@
     e.preventDefault();
     const o = readStudent();
     if (!o.subjects.length) return toast('Tick at least one subject.');
+    if (!o.slots.length) return toast('Add at least one class timing.');
     if (Docs.phoneFull(o.parentPhone).length < 11) return toast('Enter the parent WhatsApp number (10 digits).');
     let s;
     if (editingStu) { s = Object.assign(editingStu, o); }
-    else { s = Object.assign({ id: Store.uid(), created: today(), code: newCode(), pin: newPin(), meetEventId: stuForm.dataset.eventId || '' }, o); S().students.push(s); }
+    else { s = Object.assign({ id: Store.uid(), created: today(), code: newCode(), pin: newPin(), room: rid(), meetEventId: stuForm.dataset.eventId || '' }, o); S().students.push(s); }
     delete stuForm.dataset.eventId;
     Store.save(); stuDlg.close();
     toast(`${s.name} saved.`);
-    if (!editingStu) toastAction(`${s.name} added.`, 'Send portal login to parent', () => Docs.wa(s.parentPhone, msgLogin(s)));
+    if (!editingStu) {
+      if (feature('live')) toastAction(`${s.name} added.`, 'Send class link on WhatsApp', () => Docs.wa(s.parentPhone, msgLive(s)));
+      else if (feature('meet')) toastAction(`${s.name} added.`, 'Send Meet link on WhatsApp', () => meetToWhatsApp(s));
+      else if (feature('parent')) toastAction(`${s.name} added.`, 'Send portal login to parent', () => Docs.wa(s.parentPhone, msgLogin(s)));
+    }
     const v = document.querySelector('.view.active').id.replace('view-', '');
     if (v === 'student') openProfile(s.id); else show(v);
   };
@@ -251,7 +338,7 @@
   function newPin() { return String(Math.floor(1000 + Math.random() * 9000)); }
 
   /* ============ PROFILE ============ */
-  let profId = null, profTab = 'progress', profMonth = today().slice(0, 7);
+  let profId = null, profTab = 'overview', profMonth = today().slice(0, 7);
   function openProfile(id, tab) {
     profId = id; if (tab) profTab = tab; current = id; updateQaContext();
     show('student'); renderProfile();
@@ -260,14 +347,29 @@
     const s = stu(profId); if (!s) return show('students');
     $('spName').textContent = s.name;
     $('spMeta').innerHTML = `${esc(clsLabel(s))}${s.school ? ' · ' + esc(s.school) : ''} · Parent: ${esc(s.parent || '–')} (${esc(s.parentPhone || '–')})`;
+    const tb = document.querySelector(`#spTabs button[data-tab="${profTab}"]`); if (!tb || (tb.dataset.feature && !feature(tb.dataset.feature))) profTab = 'overview';
     document.querySelectorAll('#spTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === profTab));
-    $('spBody').innerHTML = ({ progress: tabProgress, sessions: tabSessions, tests: tabTests, docs: tabDocs, attention: tabAttention, report: tabReport, parent: tabParent }[profTab])(s);
+    $('spBody').innerHTML = ({ overview: tabOverview, progress: tabProgress, sessions: tabSessions, tests: tabTests, docs: tabDocs, attention: tabAttention, report: tabReport, parent: tabParent }[profTab])(s);
   }
   $('spTabs').onclick = e => { const b = e.target.closest('button'); if (b) { profTab = b.dataset.tab; renderProfile(); } };
   $('spEdit').onclick = () => openStudent(profId);
   $('spLog').onclick = () => { const n = new Date(); openSession({ studentId: profId, date: today(), time: `${pad(n.getHours())}:00`, dur: 60 }); };
-  $('spBoard').onclick = () => { const s = stu(profId); show('board'); Board.open(s.id, s.name); $('boardOwner').value = s.id; };
-  $('spMeet').onclick = () => { const s = stu(profId); s.meet ? window.open(meetUrl(s.meet), '_blank', 'noopener') : toast('No Meet link yet – Edit details → Create Meet link.'); };
+  $('spStart').onclick = () => startClass(profId);
+  $('spMeetWa').onclick = () => meetToWhatsApp(stu(profId));
+  function tabOverview(s) {
+    const row = (k, v) => v ? `<div class="kv"><span>${k}</span><div>${v}</div></div>` : '';
+    return `<div class="grid2"><div class="card"><h3>Student</h3>
+        ${row('Class', esc(clsLabel(s)))}${row('Subjects', (s.subjects || []).map(x => esc(x) + (feature('notes') ? ` <span class="lvl ${levelOf(s, x)}">${LEVELS[levelOf(s, x)]}</span>` : '')).join(', '))}
+        ${row('Timings', (s.slots || []).map(sl => `${DAYS[sl.day]} ${fmtT(sl.time)} (${sl.dur} min)${sl.subject ? ' – ' + esc(sl.subject) : ''}`).join('<br>'))}
+        ${row('Parent', esc(s.parent || ''))}${row('WhatsApp', esc(s.parentPhone || ''))}${row('School', esc(s.school || ''))}${row('Fee', s.fee ? '₹' + esc(s.fee) : '')}${row('Notes', esc(s.remarks || ''))}
+        <button class="btn sm" onclick="document.getElementById('spEdit').click()">Edit details</button></div>
+      <div class="card"><h3>Class links</h3>
+        <div data-feature="meet"><div class="kv"><span>Google Meet</span><div>${s.meet ? `<a href="${esc(meetUrl(s.meet))}" target="_blank" rel="noopener">${esc(s.meet)}</a>` : '<span class="muted">Not created yet</span>'}</div></div>
+          <div class="row-gap wrap" style="margin:6px 0 14px"><button class="btn sm primary" data-ov="meetwa">🎥 ${s.meet ? 'Send Meet link on WhatsApp' : 'Create Meet & send on WhatsApp'}</button>${s.meet ? `<button class="btn sm" data-ov="meetopen">Open Meet</button>` : ''}</div></div>
+        <div data-feature="live"><div class="kv"><span>Student view window</span><div class="small break">${esc(Live.link(s))}</div></div>
+          <div class="row-gap wrap" style="margin-top:6px"><button class="btn sm primary" data-ov="livewa">Send view link on WhatsApp</button><button class="btn sm" data-ov="livecopy">Copy</button></div></div>
+      </div></div>`;
+  }
 
   const sesOf = sid => S().sessions.filter(x => x.studentId === sid).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   function testPct(t) { const r = testResult(t); return r && r.total ? Math.round(r.got * 100 / r.total) : null; }
@@ -309,7 +411,7 @@
       <span class="muted">${m.present} present of ${m.held} classes${m.pct != null ? ` (${m.pct}%)` : ''} · ${hours.toFixed(1)} hours taught${s.fee ? ` · Fee ₹${esc(s.fee)}` : ''}</span></div>
       <div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Subject</th><th>Topic</th><th>Homework</th><th>Understanding</th><th></th></tr></thead><tbody>
       ${xs.map(x => `<tr class="click" data-ses="${x.id}"><td>${fmtD(x.date)}<div class="muted small">${fmtT(x.time)} · ${x.dur}m</div></td><td><span class="badge ${x.status}">${STATUS[x.status]}</span></td>
-        <td>${esc(x.subject || '')}</td><td>${esc(x.topic || '')}</td><td>${esc(x.homework || '')}${x.hwDone ? `<div class="muted small">prev: ${x.hwDone}</div>` : ''}</td><td>${x.score ? SCORE[x.score] : ''}</td>
+        <td>${esc(x.subject || '')}</td><td>${esc(x.topic || '')}</td><td>${esc(x.homework || '')}${x.hwDone ? `<div class="muted small">prev: ${x.hwDone}</div>` : ''}</td><td>${x.score ? SCORE[x.score] : ''}${x.attention != null ? `<div class="muted small">Attention ${x.attention}%${x.alerts && x.alerts.length ? ' · ' + x.alerts.length + ' alert(s)' : ''}</div>` : ''}</td>
         <td><button class="btn sm" data-wases="${x.id}" title="Send summary to parent">WhatsApp</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No classes recorded this month.</td></tr>'}
       </tbody></table></div>`;
   }
@@ -357,7 +459,7 @@
   }
 
   $('spBody').addEventListener('click', async e => {
-    const s = stu(profId); const t = e.target.closest('[data-ses],[data-wases],[data-tabgo],[data-prep],[data-prepq],[data-newpaper],[data-wadoc],[data-togdoc],[data-attdone],[data-attdel],[data-test],button,a');
+    const s = stu(profId); const t = e.target.closest('[data-ov],[data-ses],[data-wases],[data-tabgo],[data-prep],[data-prepq],[data-newpaper],[data-wadoc],[data-togdoc],[data-attdone],[data-attdel],[data-test],button,a');
     if (!t) return;
     if (t.dataset.wases) { e.stopPropagation(); const x = S().sessions.find(y => y.id === t.dataset.wases); return Docs.wa(s.parentPhone, x.status === 'present' ? msgSummary(s, x) : msgAbsent(s, x)); }
     if (t.dataset.ses) return openSession({ id: t.dataset.ses });
@@ -371,6 +473,10 @@
     if (t.dataset.attdone) { const a = S().attention.find(x => x.id === t.dataset.attdone); a.resolved = !a.resolved; Store.save(); return renderProfile(); }
     if (t.dataset.attdel) { if (!confirm('Delete this note?')) return; S().attention = S().attention.filter(x => x.id !== t.dataset.attdel); Store.save(); return renderProfile(); }
     if (t.id === 'attAdd') { const v = $('attText').value.trim(); if (!v) return; S().attention.push({ id: Store.uid(), studentId: s.id, date: today(), text: v, share: $('attShare').checked }); Store.save(); return renderProfile(); }
+    if (t.dataset.ov === 'meetwa') return meetToWhatsApp(s);
+    if (t.dataset.ov === 'meetopen') return window.open(meetUrl(s.meet), '_blank', 'noopener');
+    if (t.dataset.ov === 'livewa') return Docs.wa(s.parentPhone, msgLive(s));
+    if (t.dataset.ov === 'livecopy') { navigator.clipboard.writeText(Live.link(s)); return toast('Copied.'); }
     if (t.id === 'sendLogin') return Docs.wa(s.parentPhone, msgLogin(s));
     if (t.id === 'sendMeet') return Docs.wa(s.parentPhone, msgMeet(s));
     if (t.id === 'newPin') { if (!confirm('Create a new PIN? The old one stops working.')) return; s.pin = newPin(); Store.save(); renderProfile(); return toast('New PIN: ' + s.pin); }
@@ -436,10 +542,11 @@
     x.topic && `📘 Topic: ${x.topic}`, x.score && `⭐ Understanding: ${SCORE[x.score]} (${x.score}/5)`, x.homework && `📝 Homework: ${x.homework}`,
     x.hwDone && `Previous homework: ${{ done: 'done ✅', partial: 'partly done', not: 'not done' }[x.hwDone]}`, x.summary && `\n${x.summary}`,
     (() => { const a = S().attention.find(y => y.sessionId === x.id && y.share); return a ? `\n🔔 Please note: ${a.text}` : ''; })(),
-    `\nDaily & monthly progress: ${portalUrl()}`, `– ${tutor()}`].filter(Boolean).join('\n');
+    feature('parent') && `\nDaily & monthly progress: ${portalUrl()}`, `– ${tutor()}`].filter(Boolean).join('\n');
   const msgAbsent = (s, x) => `Dear ${s.parent || 'Parent'},\n${s.name} ${x.status === 'leave' ? 'was on leave for' : x.status === 'cancelled' ? 'had no class (cancelled) at' : 'did not attend'} the ${fmtT(x.time)} class on ${fmtD(x.date)}${x.subject ? ' (' + x.subject + ')' : ''}.${x.status === 'absent' ? '\nPlease let me know if we should reschedule.' : ''}\n– ${tutor()}`;
   const msgLogin = s => `Dear ${s.parent || 'Parent'},\nYou can follow ${s.name}'s classes, homework, tests and progress here:\n${portalUrl()}\nStudent code: *${s.code}*\nPIN: *${s.pin}*\n– ${tutor()}`;
   const msgMeet = s => `Dear ${s.parent || 'Parent'},\nOnline class link for ${s.name} (Google Meet):\n${s.meet}\nTimings: ${(s.slots || []).map(sl => `${DAYS[sl.day]} ${fmtT(sl.time)}`).join(', ')}\nPlease join 2 minutes early with notebook and pen.\n– ${tutor()}`;
+  const msgLive = s => `Dear ${s.parent || 'Parent'},\nClass view link for ${s.name} – open it at class time on a phone or laptop and tap *Join class*:\n${Live.link(s)}\nPlease allow camera and microphone, and keep the screen open during the class.${s.meet ? `\nBackup (Google Meet): ${s.meet}` : ''}\n– ${tutor()}`;
   const msgDoc = (s, d) => `Dear ${s.parent || 'Parent'},\n${d.kind} for ${s.name}: *${d.title}*\n${d.url}\n– ${tutor()}`;
   const msgTest = (s, t) => `Dear ${s.parent || 'Parent'},\nAn online test is ready for ${s.name}: *${t.title}* (${t.timeMin} min${t.due ? ', due ' + fmtD(t.due) : ''}).\nOpen ${portalUrl()}${portalUrl().includes('?') ? '&' : '?'}c=${s.code}\nPIN: ${s.pin} → Tests → Start.\n– ${tutor()}`;
 
@@ -785,7 +892,7 @@
   $('qaStudent').onchange = e => { current = e.target.value || null; updateQaContext(); };
   $('qaSubject').onchange = e => qaSubject = e.target.value;
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); qa.classList.contains('open') ? closeQa() : openQa(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && feature('quick')) { e.preventDefault(); qa.classList.contains('open') ? closeQa() : openQa(); }
     if (e.key === 'Escape' && qa.classList.contains('open')) closeQa();
   });
   let qaT; $('qaInput').oninput = () => { clearTimeout(qaT); qaT = setTimeout(qaSearch, 150); };
@@ -844,6 +951,7 @@
     const sel = $('boardOwner'), cur = Board.owner;
     sel.innerHTML = '<option value="general">General board</option>' + S().students.filter(s => s.active !== false).map(s => `<option value="${s.id}">Board: ${esc(s.name)}</option>`).join('');
     sel.value = cur;
+    if (!Live.isOn()) { $('liveStudent').innerHTML = '<option value="">Choose student…</option>' + S().students.filter(s => s.active !== false).map(s => `<option value="${s.id}">${esc(s.name)} – Class ${esc(s.cls)}</option>`).join(''); const o = stu(cur) || stu(current); if (o) $('liveStudent').value = o.id; }
   }
   $('boardOwner').onchange = e => { const s = stu(e.target.value); Board.open(e.target.value, s ? s.name : 'General board'); if (s) { current = s.id; } };
 
@@ -851,9 +959,11 @@
   function renderSettings() {
     const st = S().settings;
     $('sTutor').value = st.tutor || ''; $('sPhone').value = st.phone || ''; $('sCc').value = st.cc || '91'; $('sMeetAcct').value = st.meetAccount || 'mayakrishnadas@gmail.com';
+    renderFeatures(); const tn = st.turn || {}; $('sTurnUrl').value = tn.url || ''; $('sTurnUser').value = tn.user || ''; $('sTurnPass').value = tn.pass || '';
     $('sUrl').value = Store.conn.url || ''; $('sKey').value = Store.conn.key || ''; $('sPortal').value = portalUrl();
   }
   $('sSaveTutor').onclick = () => { Object.assign(S().settings, { tutor: $('sTutor').value.trim(), phone: $('sPhone').value.trim(), cc: $('sCc').value.trim() || '91', meetAccount: $('sMeetAcct').value.trim() || 'mayakrishnadas@gmail.com' }); Store.save(); toast('Saved.'); };
+  $('sSaveTurn').onclick = () => { S().settings.turn = { url: $('sTurnUrl').value.trim(), user: $('sTurnUser').value.trim(), pass: $('sTurnPass').value.trim() }; Store.save(); toast('Saved. Used from the next live class.'); };
   $('sSavePin').onclick = async () => { const p = $('sPin').value.trim(); if (p) localStorage.setItem('td.pin', await sha(p)); else localStorage.removeItem('td.pin'); $('sPin').value = ''; toast(p ? 'PIN set.' : 'PIN removed.'); };
   $('sSaveSync').onclick = async () => {
     Store.setConn({ url: $('sUrl').value.trim(), key: $('sKey').value.trim() });
@@ -871,10 +981,10 @@
   /* ============ boot ============ */
   async function boot() {
     $('subjList').innerHTML = SUBJECTS.map(x => `<option value="${x}">`).join('');
-    await Board.init();
-    await Store.init(); ensure();
-    Store.onRemote(() => { ensure(); refresh(); });
-    if (Store.conn.url) refreshSubs();
+    await Board.init(); Live.init();
+    await Store.init(); ensure(); applyFeatures();
+    Store.onRemote(() => { ensure(); applyFeatures(); refresh(); });
+    if (Store.conn.url && feature('tests')) refreshSubs();
     renderBooks();
     if (QA_ONLY) { document.body.classList.add('qa-only'); document.title = 'Quick answer · Tuition Desk'; openQa(); return; }
     let v = 'today'; try { v = sessionStorage.getItem('td.view') || 'today'; } catch (e) {}

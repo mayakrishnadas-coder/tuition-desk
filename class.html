@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Online class · Tuition Desk</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/class.css">
+</head>
+<body class="cls">
+
+<section id="join" class="c-join">
+  <div class="lock-card">
+    <div class="brand-mark big">TD</div>
+    <h2 id="jTitle">Online class</h2>
+    <p class="muted small" id="jSub">Tap Join to see your tutor's whiteboard.</p>
+    <div class="c-note">📷🎤 Your camera and microphone will be used so your tutor can see and hear you during the class. Please keep this screen open and sit facing the camera.</div>
+    <button class="btn primary big-btn" id="jBtn">Join class</button>
+    <p class="err small" id="jErr"></p>
+    <a id="jMeet" class="btn hidden" target="_blank" rel="noopener">Join on Google Meet instead</a>
+  </div>
+</section>
+
+<section id="room" class="c-room hidden">
+  <video id="tv" class="c-video" autoplay playsinline></video>
+  <div id="cWait" class="c-wait"><div class="spin big"></div><p id="cWaitTxt">Connecting to your tutor…</p><a id="cMeet" class="btn hidden" target="_blank" rel="noopener">Join on Google Meet instead</a></div>
+  <video id="me" class="c-me" autoplay playsinline muted></video>
+  <div class="c-bar" id="cBar">
+    <span class="c-pill" id="cMode">Whiteboard</span>
+    <span class="grow"></span>
+    <button class="c-btn" id="cMic" title="Microphone">🎤</button>
+    <button class="c-btn" id="cHand" title="Raise hand">✋</button>
+    <button class="c-btn" id="cFull" title="Full screen">⛶</button>
+    <button class="c-btn" id="cSound" title="Turn on sound">🔈</button>
+  </div>
+</section>
+
+<div id="toast" class="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/class.js"></script>
+</body>
+</html>

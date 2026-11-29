@@ -27,9 +27,9 @@
   <nav id="nav">
     <button data-view="today" class="active">Today</button>
     <button data-view="students">Students</button>
-    <button data-view="board">Whiteboard</button>
-    <button data-view="studio">Notes &amp; Papers</button>
-    <button data-view="tests">Tests</button>
+    <button data-view="board" data-feature="board">Whiteboard</button>
+    <button data-view="studio" data-feature="notes">Notes &amp; Papers</button>
+    <button data-view="tests" data-feature="tests">Tests</button>
     <button data-view="settings">Settings</button>
   </nav>
   <div id="syncState" class="sync" title="Sync status">Local</div>
@@ -42,7 +42,8 @@
       <div><h1 id="todayTitle">Today</h1><p class="muted" id="todaySub"></p></div>
       <div class="row-gap">
         <input type="date" id="todayDate">
-        <button class="btn" id="btnExtraClass">+ Extra class</button>
+        <button class="btn" id="btnInstantMeet" data-feature="meet">🎥 New Meet now</button>
+        <button class="btn" id="btnExtraClass" data-feature="attendance">+ Extra class</button>
       </div>
     </div>
     <div id="todayList" class="cards"></div>
@@ -72,25 +73,47 @@
       </div>
       <div class="row-gap wrap">
         <button class="btn" id="spEdit">Edit details</button>
-        <button class="btn" id="spBoard">Open board</button>
-        <button class="btn" id="spMeet">Join Meet</button>
-        <button class="btn primary" id="spLog">+ Log class</button>
+        <button class="btn" id="spMeetWa" data-feature="meet">🎥 Meet → WhatsApp</button>
+        <button class="btn" id="spLog" data-feature="attendance">+ Log class</button>
+        <button class="btn primary" id="spStart">▶ Start class</button>
       </div>
     </div>
     <div class="tabs" id="spTabs">
-      <button data-tab="progress" class="active">Progress</button>
-      <button data-tab="sessions">Classes</button>
-      <button data-tab="tests">Tests</button>
-      <button data-tab="docs">Documents</button>
-      <button data-tab="attention">Special attention</button>
-      <button data-tab="report">Report card</button>
-      <button data-tab="parent">Parent access</button>
+      <button data-tab="overview" class="active">Details</button>
+      <button data-tab="progress" data-feature="reports">Progress</button>
+      <button data-tab="sessions" data-feature="attendance">Classes</button>
+      <button data-tab="tests" data-feature="tests">Tests</button>
+      <button data-tab="docs" data-feature="parent">Documents</button>
+      <button data-tab="attention" data-feature="attention">Special attention</button>
+      <button data-tab="report" data-feature="reports">Report card</button>
+      <button data-tab="parent" data-feature="parent">Parent access</button>
     </div>
     <div id="spBody"></div>
   </section>
 
   <!-- WHITEBOARD -->
   <section id="view-board" class="view board-view">
+    <div class="live-bar" id="liveBar" data-feature="live">
+      <div id="liveIdle" class="live-row">
+        <b>Live class</b><select id="liveStudent"></select>
+        <button class="btn primary" id="liveStart">▶ Start live class</button>
+        <span class="muted small">The student opens their link and sees this board live.</span>
+      </div>
+      <div id="liveOn" class="live-row hidden">
+        <span class="live-dot"></span><span id="liveStatus" class="live-pill wait">Starting…</span>
+        <div class="seg-tabs live-modes" id="liveModes" title="What the student sees">
+          <button data-mode="board" class="active">🧑‍🏫 Whiteboard</button><button data-mode="camera">📷 Me</button><button data-mode="screen">🖥 My screen</button>
+        </div>
+        <label class="check small"><input type="checkbox" id="livePip"> My face in corner</label>
+        <button class="btn sm" id="liveMic">🎤 Mic on</button>
+        <button id="liveWatch" class="live-pill" title="Click to pause / resume the watchdog" data-feature="watchdog">👁 Watchdog</button>
+        <span class="grow"></span>
+        <span class="live-link" id="liveLinkTxt" title="Student link"></span>
+        <button class="btn sm" id="liveCopy">Copy link</button>
+        <button class="btn sm" id="liveWa">WhatsApp link</button>
+        <button class="btn sm danger" id="liveEnd">End class</button>
+      </div>
+    </div>
     <div class="board-toolbar" id="boardToolbar">
       <div class="tgroup">
         <button class="tool active" data-tool="pen" title="Pen (P)">✏️</button>
@@ -133,6 +156,8 @@
       </div>
     </div>
     <div class="stage-wrap">
+      <div id="liveAlarm" class="live-alarm hidden"><span></span><button class="btn sm" id="liveAlarmOk">OK</button></div>
+      <div id="liveStudentBox" class="live-student hidden"><video id="liveStudentVid" autoplay playsinline></video><div class="ls-name" id="liveStudentName"></div></div>
       <div class="stage" id="stage">
         <canvas id="bgCanvas" width="1920" height="1080"></canvas>
         <canvas id="inkCanvas" width="1920" height="1080"></canvas>
@@ -145,7 +170,7 @@
         <div class="present-pager"><button id="ppPrev">‹</button><span id="ppInfo"></span><button id="ppNext">›</button><button id="ppExit">✕</button></div>
       </div>
     </div>
-    <p class="hint">In Google Meet choose <b>Share screen → A tab</b> and pick this tab, so the student sees the board and hears videos with sound. Each student's board is saved separately on this computer.</p>
+    <p class="hint"><span data-feature="live">With <b>Live class</b>, the student sees this board in their view window – switch to <b>Me</b> to show your camera or <b>My screen</b> for any window or YouTube.</span> Using Google Meet instead? Choose <b>Share screen → A tab</b> and pick this tab. Each student's board is saved on this computer.</p>
   </section>
 
   <!-- STUDIO -->
@@ -216,6 +241,11 @@
   <section id="view-settings" class="view">
     <h1>Settings</h1>
     <div class="settings-grid">
+      <div class="card feat-card">
+        <h3>Features</h3>
+        <p class="muted small">Turn on only what you need. Basic features are on by default; switch optional ones on any time.</p>
+        <div id="featList"></div>
+      </div>
       <div class="card">
         <h3>Tutor</h3>
         <label>Your name (shown to parents and on PDFs)<input id="sTutor"></label>
@@ -238,11 +268,18 @@
         <div class="row-gap"><button class="btn primary" id="sSaveSync">Save &amp; connect</button><button class="btn" id="sTest">Test</button></div>
         <p id="sSyncMsg" class="small"></p>
       </div>
-      <div class="card">
+      <div class="card" data-feature="parent">
         <h3>Parent portal link</h3>
         <p class="muted small">Share this with parents. They log in with the student code and PIN from each student's "Parent access" tab.</p>
         <input id="sPortal" readonly>
         <button class="btn" id="sCopyPortal">Copy link</button>
+      </div>
+      <div class="card" data-feature="live">
+        <h3>Live class network (optional)</h3>
+        <p class="muted small">Live class connects directly to the student's browser. If students on some mobile networks can't connect, add a TURN relay server here (e.g. a free account at metered.ca).</p>
+        <label>TURN URL<input id="sTurnUrl" placeholder="turn:global.relay.metered.ca:80"></label>
+        <div class="form-grid"><label>Username<input id="sTurnUser"></label><label>Password<input id="sTurnPass" type="password"></label></div>
+        <button class="btn" id="sSaveTurn">Save</button>
       </div>
       <div class="card">
         <h3>Backup</h3>
@@ -261,25 +298,30 @@
       <label>Student name*<input name="name" required></label>
       <label>Class*<select name="cls" required></select></label>
       <label>Syllabus*<select name="syllabus"><option>CBSE</option><option>Kerala State</option></select></label>
-      <label>School<input name="school"></label>
       <label>Parent name*<input name="parent" required></label>
       <label>Parent WhatsApp number*<input name="parentPhone" inputmode="tel" placeholder="10-digit mobile" required></label>
-      <label>Second parent / guardian WhatsApp<input name="parentPhone2" inputmode="tel"></label>
-      <label>Student phone<input name="phone" inputmode="tel"></label>
-      <label>Student / parent Gmail (gets the Meet invite)<input name="email" type="email"></label>
-      <label>Monthly fee (₹)<input name="fee" type="number" min="0"></label>
-      <label>Start date<input name="start" type="date"></label>
     </div>
     <fieldset><legend>Subjects</legend><div id="subjBoxes" class="chips"></div><input id="subjOther" placeholder="Other subject (comma separated)"></fieldset>
-    <fieldset><legend>Learning level per subject</legend><p class="muted small" style="margin:0">All notes, exercises, homework and tests for this student are prepared at this level. You can change it any time.</p><div id="levelRows"></div></fieldset>
+    <fieldset data-feature="notes"><legend>Learning level per subject</legend><p class="muted small" style="margin:0">All notes, exercises, homework and tests for this student are prepared at this level. You can change it any time.</p><div id="levelRows"></div></fieldset>
     <fieldset><legend>Class timings</legend><div id="slotRows"></div><button type="button" class="btn" id="addSlot">+ Add timing</button></fieldset>
-    <fieldset><legend>Google Meet</legend>
+    <fieldset data-feature="meet"><legend>Google Meet</legend>
       <div class="row-gap wrap"><input name="meet" class="grow" placeholder="https://meet.google.com/abc-defg-hij"><button type="button" class="btn primary" id="btnCreateMeet">Create Meet link</button></div>
       <p class="muted small" id="meetMsg" style="margin:0"></p>
       <p class="muted small" style="margin:0">Creates a recurring class in mayakrishnadas@gmail.com's Google Calendar with a permanent Meet link for this student.</p>
     </fieldset>
-    <label class="full">About the student<textarea name="remarks" rows="2" placeholder="Strengths, weak areas, exam dates…"></textarea></label>
-    <label class="check"><input type="checkbox" name="active" checked> Active student</label>
+    <details class="more">
+      <summary>More details (optional)</summary>
+      <div class="form-grid">
+        <label>School<input name="school"></label>
+        <label>Second parent / guardian WhatsApp<input name="parentPhone2" inputmode="tel"></label>
+        <label>Student phone<input name="phone" inputmode="tel"></label>
+        <label>Student / parent Gmail (gets the Meet invite)<input name="email" type="email"></label>
+        <label>Monthly fee (₹)<input name="fee" type="number" min="0"></label>
+        <label>Start date<input name="start" type="date"></label>
+        <label class="full">About the student<textarea name="remarks" rows="2" placeholder="Strengths, weak areas, exam dates…"></textarea></label>
+      </div>
+      <label class="check"><input type="checkbox" name="active" checked> Active student</label>
+    </details>
     <div class="dlg-actions">
       <button type="button" class="btn danger hidden" id="stuDelete">Delete</button><span class="grow"></span>
       <button type="button" class="btn" id="stuCancel">Cancel</button><button type="submit" class="btn primary">Save student</button>
@@ -350,6 +392,17 @@
   </form>
 </dialog>
 
+<!-- Meet link dialog -->
+<dialog id="meetDlg" class="dlg small">
+  <form method="dialog">
+    <h2>Google Meet link</h2>
+    <p class="muted small">A new Meet opened in another tab (as mayakrishnadas@gmail.com). Copy its link from the address bar or "Meeting details" and paste it here.</p>
+    <label>Meet link<input id="meetPaste" placeholder="https://meet.google.com/abc-defg-hij"></label>
+    <label class="check"><input type="checkbox" id="meetKeep" checked> Save as this student's fixed class link</label>
+    <div class="dlg-actions"><span class="grow"></span><button type="button" class="btn" id="meetCancel">Cancel</button><button type="button" class="btn primary" id="meetSend">Send on WhatsApp</button></div>
+  </form>
+</dialog>
+
 <!-- Generic dialog -->
 <dialog id="genDlg" class="dlg"><form method="dialog" id="genForm"></form></dialog>
 
@@ -365,8 +418,8 @@
 </dialog>
 
 <!-- Quick Answer -->
-<button id="qaFab" class="qa-fab" title="Quick answer (Ctrl+K)">?</button>
-<aside id="qaPanel" class="qa-panel">
+<button id="qaFab" class="qa-fab" title="Quick answer (Ctrl+K)" data-feature="quick">?</button>
+<aside id="qaPanel" class="qa-panel" data-feature="quick">
   <div class="qa-top"><b>Quick answer</b><span class="muted small">Ctrl+K</span><span class="grow"></span><button class="tbtn qa-pop" id="qaPop" title="Open in a separate window – stays private while you share this tab in Meet">⧉ Pop out</button><button class="tbtn" id="qaClose">✕</button></div>
   <div class="qa-ctx"><select id="qaStudent"></select><select id="qaSubject"></select></div>
   <select id="qaBook" class="qa-book"><option value="">Reference book: none</option></select>
@@ -379,10 +432,12 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/docs.js"></script>
 <script src="js/board.js"></script>
+<script src="js/live.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
