@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261130020601">
+<link rel="stylesheet" href="css/style.css?v=20261130021512">
 <style>
   html,body{height:100%;overflow:hidden}
   .pr-top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);height:52px}
@@ -104,11 +104,11 @@
     { id: 'hl', t: 'Highlight and erase', d: 'Use 🖍️ to highlight and 🧽 to rub out parts.', go: 'board', hl: '.tool[data-tool="highlighter"]', ev: ['tool-highlighter', 'tool-eraser'] },
     { id: 'shapes', t: 'Lines, arrows, shapes and text', d: 'Try ╱ ➜ ▭ ◯ and T (type, then click outside). Hold Shift for a perfect square or circle.', go: 'board', hl: '.tool[data-tool="rect"]', ev: ['tool-rect', 'tool-ellipse', 'tool-arrow', 'tool-line', 'tool-text'] },
     { id: 'undo', t: 'Undo a mistake', d: 'Press ↶ (or Ctrl+Z). ↷ brings it back.', go: 'board', hl: '#bUndo', ev: ['undo'] },
-    { id: 'bg', t: 'Change the page style', d: 'Use the "Plain" menu: Ruled for writing, Graph for maths, Blackboard or Greenboard.', go: 'board', hl: '#bgSel', ev: ['background'] },
+    { id: 'bg', t: 'Change the page style', d: 'Use the page-style menu ("Plain page"): Ruled for writing, Graph for maths, Blackboard or Greenboard.', go: 'board', hl: '#bgSel', ev: ['background'] },
     { id: 'page', t: 'Add a new page', d: '+ Page adds a fresh page; ‹ › move between pages.', go: 'board', hl: '#pAdd', ev: ['page'] },
     { id: 'laser', t: 'Point with the laser', d: 'Pick 🔴 and move over the board – a red dot shows the student where to look.', go: 'board', hl: '.tool[data-tool="laser"]', ev: ['tool-laser'] },
     { sec: 'Pictures, PDFs, videos' },
-    { id: 'image', t: 'Show a picture or PDF', d: 'Use 🖼 Image or 📄 PDF to open your own files – each page becomes a board page you can write on. Or try a sample:', go: 'board', hl: 'label.tbtn.file', act: ['sample-image', 'Insert sample picture'], ev: ['image'] },
+    { id: 'image', t: 'Show a picture or PDF', d: 'Use 🖼 Image or 📄 PDF to open your own files – each page becomes a board page you can write on. Or try a sample:', go: 'board', hl: 'label.wb-btn.file', act: ['sample-image', 'Insert sample picture'], ev: ['image'] },
     { id: 'video', t: 'Play a video', d: '▶ Video plays a YouTube link or a video file from your computer – the student sees only the video, and it follows your play, pause and skip. Try the sample video.', go: 'board', hl: '#bMedia', act: ['sample-video', 'Play sample video'], ev: ['video'] },
     { sec: 'What the student sees' },
     { id: 'camera', t: 'Show yourself instead of the board', d: 'In the red Live bar press 📷 Me – the student now sees your camera. (Needs a camera.)', go: 'board', hl: '#liveModes', ev: ['mode-camera'] },
@@ -118,7 +118,7 @@
     { id: 'alarm', t: 'Get an attention alarm', d: 'On the student\'s phone panel, press "📲 Switch to another app" (or "👀 Look away"). After a few seconds you hear a beep and see a red alert. Press "🙂 Back to paying attention" to clear it.', side: true, ev: ['alarm'] },
     { id: 'hand', t: 'Student raises a hand', d: 'Press ✋ Raise hand in the student panel – you get a sound and a message.', side: true, ev: ['hand'] },
     { sec: 'Finish' },
-    { id: 'present', t: 'Present full screen', d: '⛶ Present makes the board fill your screen. Press Esc to come back.', go: 'board', hl: '#bPresent', ev: ['present'] },
+    { id: 'present', t: 'Present full screen', d: 'Present makes the board fill your whole screen – tools stay with you. Press Esc or Exit to come back.', go: 'board', hl: '#bPresent', ev: ['present'] },
     { id: 'end', t: 'End the class', d: 'Press End class in the Live bar. The student sees "The class has ended".', go: 'board', hl: '#liveEnd', ev: ['end'] },
     { id: 'features', t: 'Turn extra features on or off', d: 'Settings → Features: switch on Attendance, Notes & Papers (AI), Tests, Parent portal and more, then explore them here safely.', go: 'settings', hl: '#featList', ev: ['features'] }
   ];

@@ -88,13 +88,20 @@
   function renderToday() {
     const d = $('todayDate').value || today(); $('todayDate').value = d;
     $('todayTitle').textContent = d === today() ? 'Today' : fmtDay(d);
+    const hr = new Date().getHours(), nm = ((S().settings.tutor || 'Maya').split(' ')[0]) || 'Maya';
+    $('todayHello').textContent = `${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}, ${nm} ${hr < 12 ? '☀️' : hr < 17 ? '🌼' : '🌙'}`;
+    const Q = ['Every child you teach carries a little of your kindness with them.', 'Small steps every day make big learners.', 'Your patience today becomes their confidence tomorrow.',
+      'A lovely day to help someone understand something new.', 'You light the way – one lesson at a time.', 'One clear explanation can change a whole year for a student.',
+      'Breathe, smile, begin. You’ve got this.', 'The best lessons are taught with warmth – and you have plenty.', 'Proud of you for showing up for your students every day.',
+      'Curious minds grow where teachers care – thank you for caring.'];
+    $('todayQuote').textContent = '“' + Q[Math.floor(Date.now() / 864e5) % Q.length] + '”';
     const list = slotsOn(d);
     const done = list.filter(c => sessionFor(c.s.id, d, c.time)).length;
     $('todaySub').textContent = d === today() ? `${fmtDay(d)} · ${list.length} class${list.length === 1 ? '' : 'es'}${list.length ? `, ${done} recorded` : ''}` : `${list.length} class${list.length === 1 ? '' : 'es'}`;
     if (!S().students.length) {
-      $('todayList').innerHTML = `<div class="empty"><b>Welcome!</b><br>Add your first student with their class timings and the day's classes will show up here.<br><br><button class="btn primary" onclick="document.getElementById('btnAddStudent').click()">+ Add student</button></div>`;
+      $('todayList').innerHTML = `<div class="empty welcome"><div class="big-emoji">🌱</div><b>A fresh, happy start!</b><br>Add your first student with their class timings and the day's classes will bloom here.<br><br><button class="btn primary" onclick="document.getElementById('btnAddStudent').click()">+ Add your first student</button> <a class="btn" href="demo.html">🎓 Practise first</a></div>`;
     } else if (!list.length) {
-      $('todayList').innerHTML = `<div class="empty">No classes scheduled for this day.</div>`;
+      $('todayList').innerHTML = `<div class="empty welcome"><div class="big-emoji">☕</div><b>No classes today</b><br>Enjoy a calm day – or plan something lovely for the next lesson.</div>`;
     } else {
       $('todayList').innerHTML = list.map(c => {
         const x = sessionFor(c.s.id, d, c.time);

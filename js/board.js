@@ -382,6 +382,7 @@ const Board = (() => {
   function setColor(c) {
     color = c;
     document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.c === c));
+    document.querySelectorAll('.size-dot i').forEach(i => i.style.background = c === '#ffffff' ? '#94a3b8' : c);
     if (tool === 'eraser' || tool === 'laser') setTool('pen');
   }
 
@@ -392,7 +393,7 @@ const Board = (() => {
 
     const cg = document.getElementById('colorGroup');
     COLORS.forEach(c => { const b = document.createElement('button'); b.className = 'swatch'; b.dataset.c = c; b.style.background = c; b.title = c; b.onclick = () => setColor(c); cg.appendChild(b); });
-    const pick = document.createElement('input'); pick.type = 'color'; pick.id = 'colorPick'; pick.title = 'More colours';
+    const pick = document.createElement('input'); pick.type = 'color'; pick.id = 'colorPick'; pick.title = 'More colours'; pick.value = '#ec4899';
     pick.oninput = () => setColor(pick.value); cg.appendChild(pick);
     setColor(COLORS[0]);
 
@@ -444,7 +445,31 @@ const Board = (() => {
       if (!isEmpty() && !confirm('Start a fresh board? Save the current one as PDF first if you need it.')) return;
       pages = [newPage('plain')]; cur = 0; render(); scheduleSave();
     };
-    document.getElementById('bPresent').onclick = () => stage.requestFullscreen && stage.requestFullscreen();
+    const view = document.getElementById('view-board');
+    const setPresentUi = on => { view.classList.toggle('presenting', on); document.body.classList.toggle('is-presenting', on); const b = document.getElementById('bPresent'); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? 'Exit' : 'Present'; b.dataset.tip = on ? 'Exit full screen (Esc)' : 'Full screen with tools (F)'; };
+    const present = () => {
+      if (document.fullscreenElement) return document.exitFullscreen();
+      if (view.classList.contains('fake-full')) { view.classList.remove('fake-full'); return setPresentUi(false); }
+      if (view.requestFullscreen) view.requestFullscreen().catch(() => { view.classList.add('fake-full'); setPresentUi(true); });
+      else { view.classList.add('fake-full'); setPresentUi(true); } // iPhone: full-window instead
+    };
+    document.getElementById('bPresent').onclick = present;
+    document.addEventListener('fullscreenchange', () => {
+      setPresentUi(document.fullscreenElement === view);
+    });
+    // thickness dots
+    const dots = document.getElementById('sizeDots'), sel = document.getElementById('sizeSel');
+    if (dots) {
+      [[2, 'Thin'], [4, 'Medium'], [8, 'Thick'], [16, 'Bold']].forEach(([v, n]) => {
+        const b = document.createElement('button'); b.className = 'size-dot' + (v === size ? ' active' : ''); b.dataset.tip = n; b.setAttribute('aria-label', n);
+        b.innerHTML = `<i style="width:${Math.min(4 + v * 1.1, 20)}px;height:${Math.min(4 + v * 1.1, 20)}px"></i>`;
+        b.onclick = () => { sel.value = v; size = v; dots.querySelectorAll('.size-dot').forEach(x => x.classList.toggle('active', x === b)); };
+        dots.appendChild(b);
+      });
+    }
+    // close the Save menu after choosing
+    document.querySelectorAll('.wb-menu-list button').forEach(b => b.addEventListener('click', () => b.closest('details').open = false));
+    document.addEventListener('click', e => { const m = document.querySelector('.wb-menu[open]'); if (m && !m.contains(e.target)) m.open = false; });
 
     document.addEventListener('keydown', e => {
       if (!document.getElementById('view-board').classList.contains('active')) return;
@@ -455,7 +480,7 @@ const Board = (() => {
       const map = { p: 'pen', h: 'highlighter', e: 'eraser', l: 'line', a: 'arrow', r: 'rect', c: 'ellipse', t: 'text', k: 'laser' };
       const k = e.key.toLowerCase();
       if (map[k]) setTool(map[k]);
-      else if (k === 'f') stage.requestFullscreen && stage.requestFullscreen();
+      else if (k === 'f') document.getElementById('bPresent').click();
       else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(cur + 1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(cur - 1);
     });

@@ -6,8 +6,8 @@
 <title>Tuition Desk</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Caveat:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261130020601">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;600;700&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261130021512">
 </head>
 <body>
 
@@ -41,9 +41,14 @@
 <main>
   <!-- TODAY -->
   <section id="view-today" class="view active">
-    <div class="head-row">
-      <div><h1 id="todayTitle">Today</h1><p class="muted" id="todaySub"></p></div>
-      <div class="row-gap">
+    <div class="hero">
+      <div class="hero-text">
+        <div class="hero-hello" id="todayHello">Hello 🌸</div>
+        <h1 id="todayTitle">Today</h1>
+        <p id="todaySub"></p>
+        <p class="hero-quote" id="todayQuote"></p>
+      </div>
+      <div class="hero-actions">
         <input type="date" id="todayDate">
         <button class="btn" id="btnInstantMeet" data-feature="meet">🎥 New Meet now</button>
         <button class="btn" id="btnExtraClass" data-feature="attendance">+ Extra class</button>
@@ -127,47 +132,54 @@
         <button class="btn sm danger" id="liveEnd">End class</button>
       </div>
     </div>
-    <div class="board-toolbar" id="boardToolbar">
-      <div class="tgroup">
-        <button class="tool active" data-tool="pen" title="Pen (P)">✏️</button>
-        <button class="tool" data-tool="highlighter" title="Highlighter (H)">🖍️</button>
-        <button class="tool" data-tool="eraser" title="Eraser (E)">🧽</button>
-        <button class="tool" data-tool="line" title="Line (L)">╱</button>
-        <button class="tool" data-tool="arrow" title="Arrow (A)">➜</button>
-        <button class="tool" data-tool="rect" title="Rectangle (R)">▭</button>
-        <button class="tool" data-tool="ellipse" title="Circle (C)">◯</button>
-        <button class="tool" data-tool="text" title="Text (T)">T</button>
-        <button class="tool" data-tool="laser" title="Laser pointer (K)">🔴</button>
+    <div class="wb-top" id="boardToolbar">
+      <div class="wb-group">
+        <button class="wb-icon board-exit" data-go="today" data-tip="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <select id="boardOwner" class="pill-select" title="Whose board"></select>
       </div>
-      <div class="tgroup" id="colorGroup"></div>
-      <div class="tgroup">
-        <select id="sizeSel" title="Thickness"><option value="2">Thin</option><option value="4" selected>Medium</option><option value="8">Thick</option><option value="16">Bold</option></select>
-        <select id="bgSel" title="Background"><option value="plain">Plain</option><option value="ruled">Ruled</option><option value="grid">Graph</option><option value="dark">Blackboard</option><option value="green">Greenboard</option></select>
+      <div class="wb-group colors" id="colorGroup" title="Colour"></div>
+      <div class="wb-group size-dots" id="sizeDots" title="Thickness"></div>
+      <select id="sizeSel" hidden><option value="2">Thin</option><option value="4" selected>Medium</option><option value="8">Thick</option><option value="16">Bold</option></select>
+      <div class="wb-group">
+        <span class="wb-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg></span>
+        <select id="bgSel" class="pill-select" title="Page style"><option value="plain">Plain page</option><option value="ruled">Ruled page</option><option value="grid">Graph page</option><option value="dark">Blackboard</option><option value="green">Greenboard</option></select>
       </div>
-      <div class="tgroup">
-        <button class="tbtn" id="bUndo" title="Undo (Ctrl+Z)">↶</button>
-        <button class="tbtn" id="bRedo" title="Redo (Ctrl+Y)">↷</button>
-        <button class="tbtn" id="bClear" title="Clear page">🗑</button>
+      <span class="grow"></span>
+      <div class="wb-group">
+        <label class="wb-btn file" data-tip="Open a PDF – slides or book pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg><span>PDF</span><input type="file" id="fPdf" accept="application/pdf" hidden></label>
+        <label class="wb-btn file" data-tip="Show a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Picture</span><input type="file" id="fImg" accept="image/*" hidden></label>
+        <button class="wb-btn" id="bMedia" data-tip="Play a YouTube or video file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span>Video</span></button>
       </div>
-      <div class="tgroup">
-        <label class="tbtn file" title="Open PDF / slides">📄 PDF<input type="file" id="fPdf" accept="application/pdf" hidden></label>
-        <label class="tbtn file" title="Insert image as page">🖼 Image<input type="file" id="fImg" accept="image/*" hidden></label>
-        <button class="tbtn" id="bMedia" title="Play a video">▶ Video</button>
-      </div>
-      <div class="tgroup">
-        <button class="tbtn" id="bPng" title="Save page as image">⬇ PNG</button>
-        <button class="tbtn" id="bPdf" title="Save all pages as PDF">⬇ PDF</button>
-        <button class="tbtn" id="bNewBoard" title="Start a fresh board">New board</button>
-        <button class="tbtn accent" id="bPresent" title="Full screen (F)">⛶ Present</button>
+      <div class="wb-group">
+        <details class="wb-menu">
+          <summary class="wb-btn" data-tip="Save or start fresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span>Save</span></summary>
+          <div class="wb-menu-list">
+            <button id="bPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg> Save all pages as PDF</button>
+            <button id="bPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg> Save this page as picture</button>
+            <button id="bNewBoard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5v14M5 12h14"/></svg> Start a fresh board</button>
+          </div>
+        </details>
+        <button class="wb-btn present" id="bPresent" data-tip="Full screen with tools (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span>Present</span></button>
       </div>
     </div>
-    <div class="board-meta">
-      <div class="row-gap"><button class="tbtn board-exit" data-go="today" title="Menu">☰</button><select id="boardOwner" title="Whose board"></select></div>
-      <div class="pager">
-        <button class="tbtn" id="pPrev">‹</button><span id="pInfo">1 / 1</span><button class="tbtn" id="pNext">›</button>
-        <button class="tbtn" id="pAdd">+ Page</button><button class="tbtn" id="pDel">− Page</button>
-      </div>
-    </div>
+    <div class="wb-main">
+      <nav class="wb-dock" aria-label="Drawing tools">
+        <button class="tool active" data-tool="pen" data-tip="Pen (P)" aria-label="Pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button class="tool" data-tool="highlighter" data-tip="Highlighter (H)" aria-label="Highlighter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+        <button class="tool" data-tool="eraser" data-tip="Eraser (E)" aria-label="Eraser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="tool" data-tool="line" data-tip="Line (L)" aria-label="Line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 19 19 5"/></svg></button>
+        <button class="tool" data-tool="arrow" data-tip="Arrow (A)" aria-label="Arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 19 19 5"/><path d="M9 5h10v10"/></svg></button>
+        <button class="tool" data-tool="rect" data-tip="Box (R)" aria-label="Box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="4" y="5" width="16" height="14" rx="2"/></svg></button>
+        <button class="tool" data-tool="ellipse" data-tip="Circle (C)" aria-label="Circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="12" r="8"/></svg></button>
+        <button class="tool" data-tool="text" data-tip="Text (T)" aria-label="Text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg></button>
+        <button class="tool" data-tool="laser" data-tip="Laser pointer (K)" aria-label="Laser pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="tbtn" id="bUndo" data-tip="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+        <button class="tbtn" id="bRedo" data-tip="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+        <button class="tbtn" id="bClear" data-tip="Clear this page" aria-label="Clear page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </nav>
+      <div class="stage-col">
     <div class="stage-wrap">
       <div id="liveAlarm" class="live-alarm hidden"><span></span><button class="btn sm" id="liveAlarmOk">OK</button></div>
       <div id="liveStudentBox" class="live-student hidden"><video id="liveStudentVid" autoplay playsinline></video><div class="ls-name" id="liveStudentName"></div></div>
@@ -182,6 +194,17 @@
           <div id="mediaBody"></div>
         </div>
         <div class="present-pager"><button id="ppPrev">‹</button><span id="ppInfo"></span><button id="ppNext">›</button><button id="ppExit">✕</button></div>
+      </div>
+    </div>
+      <p class="rotate-tip">📱 Turn your phone sideways for a bigger board</p>
+      <div class="wb-pages">
+        <button class="wb-icon" id="pPrev" data-tip="Previous page" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m15 18-6-6 6-6"/></svg></button>
+        <span id="pInfo">1 / 1</span>
+        <button class="wb-icon" id="pNext" data-tip="Next page" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m9 18 6-6-6-6"/></svg></button>
+        <span class="dock-sep h"></span>
+        <button class="wb-chip" id="pAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5v14M5 12h14"/></svg><span class="chip-t">New page</span></button>
+        <button class="wb-chip" id="pDel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 12h14"/></svg><span class="chip-t">Remove page</span></button>
+      </div>
       </div>
     </div>
     <p class="hint"><span data-feature="live">With <b>Live class</b>, the student sees this board in their view window – switch to <b>Me</b> to show your camera or <b>My screen</b> for any window or YouTube.</span> Using Google Meet instead? Choose <b>Share screen → A tab</b> and pick this tab. Each student's board is saved on this computer.</p>
@@ -442,16 +465,17 @@
 
 <datalist id="subjList"></datalist>
 <div id="toast" class="toast"></div>
+<footer class="love">Made with <span>♥</span> for Maya</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/config.js?v=20261130020601"></script>
-<script src="js/store.js?v=20261130020601"></script>
-<script>if (window.TD_DEMO) document.write('<script src="js/peer-local.js?v=20261130020601"><\/script><script src="js/demo.js?v=20261130020601"><\/script>');</script>
-<script src="js/docs.js?v=20261130020601"></script>
-<script src="js/board.js?v=20261130020601"></script>
-<script src="js/live.js?v=20261130020601"></script>
-<script src="js/app.js?v=20261130020601"></script>
+<script src="js/config.js?v=20261130021512"></script>
+<script src="js/store.js?v=20261130021512"></script>
+<script>if (window.TD_DEMO) document.write('<script src="js/peer-local.js?v=20261130021512"><\/script><script src="js/demo.js?v=20261130021512"><\/script>');</script>
+<script src="js/docs.js?v=20261130021512"></script>
+<script src="js/board.js?v=20261130021512"></script>
+<script src="js/live.js?v=20261130021512"></script>
+<script src="js/app.js?v=20261130021512"></script>
 </body>
 </html>
