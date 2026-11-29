@@ -68,7 +68,7 @@ const Live = (() => {
     peer.on('connection', c => {
       if (dataConn && dataConn !== c) try { dataConn.close(); } catch (e) {}
       dataConn = c;
-      c.on('open', () => send({ t: 'hello', tutor: (Store.s.settings || {}).tutor || 'Tutor', mode, meet: stu.meet || '' }));
+      c.on('open', () => { send({ t: 'hello', tutor: (Store.s.settings || {}).tutor || 'Tutor', mode, meet: stu.meet || '' }); const y = Board.ytNow(); if (y) send({ t: 'yt', v: y, at: Date.now() }); });
       c.on('data', onData);
       c.on('close', () => { if (dataConn === c) dataConn = null; });
     });
@@ -193,7 +193,7 @@ const Live = (() => {
         const x = CW * 0.04, y = CH * 0.04, w = CW * 0.92, h = CH * 0.92;
         cx.fillStyle = '#000'; cx.fillRect(x, y, w, h);
         if (L.media.kind === 'video') cover(L.media.el, x, y, w, h, true);
-        else { cx.fillStyle = '#fff'; cx.font = '500 30px Inter, sans-serif'; cx.textAlign = 'center'; cx.fillText('▶ YouTube is playing – the tutor will share the screen', CW / 2, CH / 2); cx.textAlign = 'left'; }
+        else { cx.fillStyle = '#fff'; cx.font = '500 30px Inter, sans-serif'; cx.textAlign = 'center'; cx.fillText('▶ Video playing', CW / 2, CH / 2); cx.textAlign = 'left'; }
       }
       if (L.laser && L.laser.on) { const px = L.laser.x * CW / L.W, py = L.laser.y * CH / L.H; cx.beginPath(); cx.arc(px, py, 10, 0, 7); cx.fillStyle = 'rgba(239,68,68,.95)'; cx.shadowColor = 'rgba(239,68,68,.8)'; cx.shadowBlur = 18; cx.fill(); cx.shadowBlur = 0; }
     } else if (mode === 'camera') {
@@ -227,10 +227,11 @@ const Live = (() => {
     $('liveStudentVid').onclick = wakeSound;
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, wakeSound, true));
     setInterval(() => { if (peer) soundUi(); }, 2000);
+    document.addEventListener('board-yt', e => { send({ t: 'yt', v: e.detail, at: Date.now() }); });
     document.addEventListener('board-media', e => {
       const m = e.detail; if (!actx || !m) return;
       if (m.kind === 'video') { try { const src = actx.createMediaElementSource(m.el); src.connect(dest); src.connect(actx.destination); m.el.muted = false; } catch (err) {} }
-      if (m.kind === 'youtube' && mode !== 'screen') ytGuide();
+      if (m.kind === 'youtube' && studentIn) toast('🎬 ' + stu.name.split(' ')[0] + ' sees only the video on her screen. Play / pause / skip here – her video follows.', 6000);
     });
   }
   /* YouTube can't be sent directly – guide the tutor to share this tab with audio */

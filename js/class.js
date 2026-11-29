@@ -89,6 +89,7 @@
     conn.on('data', m => {
       if (m.t === 'hello') { if (m.meet) { $('cMeet').href = m.meet; $('jMeet').href = m.meet; } setMode(m.mode); }
       if (m.t === 'mode') setMode(m.mode);
+      if (m.t === 'yt') ytSync(m.v, m.at);
       if (m.t === 'mic') { micLocked = !!m.lock; setMic(m.on); toast(m.on ? '🎤 Your tutor turned on your microphone' : '🔇 Your tutor turned off your microphone. Press ✋ to ask to speak.', 4000); }
       if (m.t === 'end') { ended = true; wait('The class has ended. Thank you!'); $('cMeet').classList.add('hidden'); try { call.close(); } catch (e) {} }
     });
@@ -105,6 +106,39 @@
     clearTimeout(timer); timer = setTimeout(() => { if (!gotStream && !ended) { tries++; if (tries > 2) showMeet(); dial(); } }, 15000);
   }
 
+  /* the tutor's YouTube video plays here directly, in sync with the tutor */
+  let ytP = null, yp = null, ytId = null, ytPend = null;
+  function ytApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    return ytP || (ytP = new Promise(res => { window.onYouTubeIframeAPIReady = () => res(window.YT); const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); }));
+  }
+  function ytSync(v, at) {
+    const box = $('ytBox');
+    if (!v || !v.id) { ytId = null; try { yp && yp.destroy(); } catch (e) {} yp = null; box.classList.add('hidden'); box.innerHTML = ''; return; }
+    box.classList.remove('hidden');
+    const lag = Math.max(0, (Date.now() - (at || Date.now())) / 1000);
+    const target = (v.time || 0) + (v.state === 1 ? lag : 0);
+    if (v.id !== ytId || !yp) {
+      ytId = v.id; box.innerHTML = '<div id="ytStu"></div><button id="ytTap" class="c-sound hidden">▶ Tap to play the video</button>';
+      $('ytTap').onclick = () => { if (yp) { yp.unMute(); yp.playVideo(); } $('ytTap').classList.add('hidden'); };
+      ytPend = { v, target };
+      ytApi().then(YT => {
+        yp = new YT.Player('ytStu', { videoId: v.id, playerVars: { autoplay: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(target), fs: 0 },
+          events: { onReady: () => { if (window.TD_DEMO) yp.mute(); const p = ytPend; ytPend = null; if (p) apply(p.v, p.target); setTimeout(() => { if (yp && yp.getPlayerState && yp.getPlayerState() !== 1 && p && p.v.state === 1) $('ytTap').classList.remove('hidden'); }, 2500); } } });
+      });
+      return;
+    }
+    if (!yp || !yp.getPlayerState) { ytPend = { v, target }; return; }
+    apply(v, target);
+  }
+  function apply(v, target) {
+    try {
+      if (v.rate && yp.getPlaybackRate() !== v.rate) yp.setPlaybackRate(v.rate);
+      if (Math.abs(yp.getCurrentTime() - target) > 1.5) yp.seekTo(target, true);
+      if (v.state === 1 && yp.getPlayerState() !== 1) yp.playVideo();
+      if ((v.state === 2 || v.state === 0) && yp.getPlayerState() === 1) yp.pauseVideo();
+    } catch (e) {}
+  }
   function wait(t) { $('cWaitTxt').textContent = t; $('cWait').classList.remove('hidden'); }
   function showMeet() { if ($('cMeet').getAttribute('href')) { $('cMeet').classList.remove('hidden'); $('jMeet').classList.remove('hidden'); } }
   function setMode(m) { $('cMode').textContent = MODES[m] || 'Class'; }
@@ -125,7 +159,7 @@
   $('cMic').onclick = () => { const a = mine && mine.getAudioTracks()[0]; if (!a) return; if (micLocked && !a.enabled) { toast('Your tutor has turned off your microphone. Press ✋ to ask to speak.'); return; } setMic(!a.enabled); };
   $('cHand').onclick = () => { send({ t: 'hand' }); toast('Your tutor has been notified ✋'); };
   $('cFull').onclick = () => { const r = $('room'); document.fullscreenElement ? document.exitFullscreen() : (r.requestFullscreen ? r.requestFullscreen() : $('tv').webkitEnterFullscreen && $('tv').webkitEnterFullscreen()); };
-  function unmute() { if (window.TD_DEMO) return; const v = $('tv'); if (v.muted && v.srcObject) { v.muted = false; v.play().catch(() => {}); } $('cSound').classList.toggle('hidden', !v.muted); }
+  function unmute() { if (yp && yp.isMuted && yp.isMuted() && !window.TD_DEMO) { try { yp.unMute(); } catch (e) {} } if (window.TD_DEMO) return; const v = $('tv'); if (v.muted && v.srcObject) { v.muted = false; v.play().catch(() => {}); } $('cSound').classList.toggle('hidden', !v.muted); }
   $('cSound').onclick = unmute;
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, unmute, true));
   let hideBar; $('room').addEventListener('pointermove', () => { $('cBar').classList.remove('faded'); clearTimeout(hideBar); hideBar = setTimeout(() => $('cBar').classList.add('faded'), 4000); });
