@@ -337,5 +337,11 @@ const Live = (() => {
     $('liveWatch').onclick = () => Watch.toggle();
     $('liveAlarmOk').onclick = () => $('liveAlarm').classList.add('hidden');
   }
-  return { init, start, stop, setMode, link, isOn, get student() { return stu; }, audioState: () => ({ me: level(anMe), stu: level(anStu), ctx: actx && actx.state, studentMuted: $('liveStudentVid').muted, mic: !!(cam && cam.getAudioTracks().length), micOn: micGain ? micGain.gain.value > 0 : null }) };
+  async function stats() {
+    const pc = call && call.peerConnection; if (!pc) return { call: false };
+    const out = { ice: pc.iceConnectionState, senders: pc.getSenders().map(x => x.track && (x.track.kind + ':' + x.track.readyState + ':' + x.track.enabled)), transceivers: pc.getTransceivers().map(t => t.mid + ':' + t.direction + '/' + t.currentDirection) };
+    (await pc.getStats()).forEach(r => { if (r.type === 'outbound-rtp') out['out_' + r.kind] = { bytes: r.bytesSent, packets: r.packetsSent }; if (r.type === 'inbound-rtp') out['in_' + r.kind] = { bytes: r.bytesReceived, packets: r.packetsReceived }; });
+    return out;
+  }
+  return { stats, init, start, stop, setMode, link, isOn, get student() { return stu; }, audioState: () => ({ me: level(anMe), stu: level(anStu), ctx: actx && actx.state, studentMuted: $('liveStudentVid').muted, mic: !!(cam && cam.getAudioTracks().length), micOn: micGain ? micGain.gain.value > 0 : null }) };
 })();
