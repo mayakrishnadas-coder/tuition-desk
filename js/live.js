@@ -25,7 +25,7 @@ const Live = (() => {
   const roomOf = s => 'tdroom-' + s.room;
   function link(s) {
     const base = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + 'class.html';
-    return `${base}?r=${encodeURIComponent(s.room)}&n=${encodeURIComponent(s.name.split(' ')[0])}${s.meet ? '&m=' + encodeURIComponent(s.meet) : ''}`;
+    return `${base}?r=${encodeURIComponent(s.room)}&n=${encodeURIComponent(s.name.split(' ')[0])}${s.meet ? '&m=' + encodeURIComponent(s.meet) : ''}&u=${Math.floor(Date.now() / 3600000).toString(36)}`;
   }
   const isOn = () => !!peer;
 
