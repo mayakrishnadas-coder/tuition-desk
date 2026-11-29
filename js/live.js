@@ -193,7 +193,7 @@ const Live = (() => {
         const x = CW * 0.04, y = CH * 0.04, w = CW * 0.92, h = CH * 0.92;
         cx.fillStyle = '#000'; cx.fillRect(x, y, w, h);
         if (L.media.kind === 'video') cover(L.media.el, x, y, w, h, true);
-        else { cx.fillStyle = '#fff'; cx.font = '500 30px Inter, sans-serif'; cx.textAlign = 'center'; cx.fillText('▶ Video playing', CW / 2, CH / 2); cx.textAlign = 'left'; }
+        else { cx.fillStyle = '#fff'; cx.font = '500 30px Inter, sans-serif'; cx.textAlign = 'center'; cx.fillText('▶ Video playing', CW / 2, CH / 2 - 20); cx.font = '400 24px Inter, sans-serif'; cx.fillText('If the video does not appear, close this page and open the class link again', CW / 2, CH / 2 + 26); cx.textAlign = 'left'; }
       }
       if (L.laser && L.laser.on) { const px = L.laser.x * CW / L.W, py = L.laser.y * CH / L.H; cx.beginPath(); cx.arc(px, py, 10, 0, 7); cx.fillStyle = 'rgba(239,68,68,.95)'; cx.shadowColor = 'rgba(239,68,68,.8)'; cx.shadowBlur = 18; cx.fill(); cx.shadowBlur = 0; }
     } else if (mode === 'camera') {
