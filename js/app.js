@@ -965,7 +965,7 @@
   }
   $('sSaveTutor').onclick = () => { Object.assign(S().settings, { tutor: $('sTutor').value.trim(), phone: $('sPhone').value.trim(), cc: $('sCc').value.trim() || '91', meetAccount: $('sMeetAcct').value.trim() || 'mayakrishnadas@gmail.com' }); Store.save(); toast('Saved.'); };
   $('sSaveTurn').onclick = () => { S().settings.turn = { url: $('sTurnUrl').value.trim(), user: $('sTurnUser').value.trim(), pass: $('sTurnPass').value.trim() }; Store.save(); toast('Saved. Used from the next live class.'); };
-  $('sSavePin').onclick = async () => { const p = $('sPin').value.trim(); if (p) localStorage.setItem('td.pin', await sha(p)); else localStorage.removeItem('td.pin'); $('sPin').value = ''; toast(p ? 'PIN set.' : 'PIN removed.'); };
+  $('sLogout').onclick = () => { if (Live.isOn()) return toast('End the live class first.'); localStorage.removeItem('td.auth'); sessionStorage.removeItem('td.auth'); location.reload(); };
   $('sSaveSync').onclick = async () => {
     Store.setConn({ url: $('sUrl').value.trim(), key: $('sKey').value.trim() });
     $('sSyncMsg').textContent = 'Connecting…';
@@ -992,12 +992,24 @@
     show(v === 'student' ? 'students' : v);
     setInterval(() => { if (document.visibilityState === 'visible' && Store.conn.url) { Store.pull(); refreshSubs(); } }, 120000);
   }
+  async function loginHash(u, p) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('td-login:' + u.trim().toLowerCase() + ':' + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   async function lockThenBoot() {
-    const h = localStorage.getItem('td.pin');
-    if (!h) return boot();
-    $('lock').classList.remove('hidden'); $('lockPin').focus();
-    const tryIt = async () => { if (await sha($('lockPin').value) === h) { $('lock').classList.add('hidden'); boot(); } else { $('lockErr').textContent = 'Wrong PIN'; $('lockPin').value = ''; } };
-    $('lockBtn').onclick = tryIt; $('lockPin').onkeydown = e => { if (e.key === 'Enter') tryIt(); };
+    const want = window.TD_LOGIN && window.TD_LOGIN.hash;
+    if (window.TD_DEMO || !want) return boot();
+    if (localStorage.getItem('td.auth') === want || sessionStorage.getItem('td.auth') === want) return boot();
+    $('lock').classList.remove('hidden'); $('lockUser').focus();
+    let fails = 0;
+    const tryIt = async () => {
+      if (fails >= 5) { $('lockErr').textContent = 'Too many tries. Wait a minute.'; return; }
+      if (await loginHash($('lockUser').value, $('lockPin').value) === want) {
+        ($('lockKeep').checked ? localStorage : sessionStorage).setItem('td.auth', want);
+        $('lock').classList.add('hidden'); boot();
+      } else {
+        fails++; $('lockErr').textContent = 'Wrong user name or password'; $('lockPin').value = ''; $('lockPin').focus();
+        if (fails >= 5) setTimeout(() => { fails = 0; $('lockErr').textContent = ''; }, 60000);
+      }
+    };
+    $('lockBtn').onclick = tryIt; [$('lockUser'), $('lockPin')].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') tryIt(); });
   }
   lockThenBoot();
 })();

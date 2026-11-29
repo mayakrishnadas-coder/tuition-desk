@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Caveat:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611300201">
+<link rel="stylesheet" href="css/style.css?v=20261130020601">
 </head>
 <body>
 
@@ -15,9 +15,11 @@
   <div class="lock-card">
     <div class="brand-mark big">TD</div>
     <h2>Tuition Desk</h2>
-    <p class="muted">Enter your PIN</p>
-    <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
-    <button id="lockBtn" class="btn primary">Unlock</button>
+    <p class="muted">Sign in to continue</p>
+    <input id="lockUser" placeholder="User name" autocomplete="username" autocapitalize="none">
+    <input id="lockPin" type="password" placeholder="Password" autocomplete="current-password">
+    <label class="check small"><input type="checkbox" id="lockKeep" checked> Keep me signed in on this device</label>
+    <button id="lockBtn" class="btn primary">Sign in</button>
     <p id="lockErr" class="err"></p>
   </div>
 </div>
@@ -267,10 +269,9 @@
         <button class="btn primary" id="sSaveTutor">Save</button>
       </div>
       <div class="card">
-        <h3>PIN lock</h3>
-        <p class="muted small">Asks for a PIN when this page opens on this browser.</p>
-        <label>New PIN (blank = remove)<input id="sPin" type="password" inputmode="numeric"></label>
-        <button class="btn primary" id="sSavePin">Set PIN</button>
+        <h3>Sign-in</h3>
+        <p class="muted small">This page asks for your user name and password. Students and parents use their own links and never need it.</p>
+        <button class="btn" id="sLogout">Sign out of this device</button>
       </div>
       <div class="card">
         <h3>Google Sheet, Drive &amp; AI</h3>
@@ -445,12 +446,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/config.js?v=202611300201"></script>
-<script src="js/store.js?v=202611300201"></script>
-<script>if (window.TD_DEMO) document.write('<script src="js/peer-local.js?v=202611300201"><\/script><script src="js/demo.js?v=202611300201"><\/script>');</script>
-<script src="js/docs.js?v=202611300201"></script>
-<script src="js/board.js?v=202611300201"></script>
-<script src="js/live.js?v=202611300201"></script>
-<script src="js/app.js?v=202611300201"></script>
+<script src="js/config.js?v=20261130020601"></script>
+<script src="js/store.js?v=20261130020601"></script>
+<script>if (window.TD_DEMO) document.write('<script src="js/peer-local.js?v=20261130020601"><\/script><script src="js/demo.js?v=20261130020601"><\/script>');</script>
+<script src="js/docs.js?v=20261130020601"></script>
+<script src="js/board.js?v=20261130020601"></script>
+<script src="js/live.js?v=20261130020601"></script>
+<script src="js/app.js?v=20261130020601"></script>
 </body>
 </html>
