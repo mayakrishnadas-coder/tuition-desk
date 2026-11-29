@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuition Desk</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="lock" class="lock hidden">
+  <div class="lock-card">
+    <div class="brand-mark big">TD</div>
+    <h2>Tuition Desk</h2>
+    <p class="muted">Enter your PIN</p>
+    <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    <button id="lockBtn" class="btn primary">Unlock</button>
+    <p id="lockErr" class="err"></p>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">TD</div><span>Tuition Desk</span></div>
+  <nav id="nav">
+    <button data-view="today" class="active">Today</button>
+    <button data-view="students">Students</button>
+    <button data-view="board">Whiteboard</button>
+    <button data-view="studio">Notes &amp; Papers</button>
+    <button data-view="tests">Tests</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div id="syncState" class="sync" title="Sync status">Local</div>
+</header>
+
+<main>
+  <!-- TODAY -->
+  <section id="view-today" class="view active">
+    <div class="head-row">
+      <div><h1 id="todayTitle">Today</h1><p class="muted" id="todaySub"></p></div>
+      <div class="row-gap">
+        <input type="date" id="todayDate">
+        <button class="btn" id="btnExtraClass">+ Extra class</button>
+      </div>
+    </div>
+    <div id="todayList" class="cards"></div>
+    <h2 class="sec">This week</h2>
+    <div id="weekGrid" class="week"></div>
+  </section>
+
+  <!-- STUDENTS -->
+  <section id="view-students" class="view">
+    <div class="head-row">
+      <h1>Students</h1>
+      <div class="row-gap">
+        <input id="stuSearch" placeholder="Search name / class">
+        <button class="btn primary" id="btnAddStudent">+ Add student</button>
+      </div>
+    </div>
+    <div id="studentList" class="table-wrap"></div>
+  </section>
+
+  <!-- STUDENT PROFILE -->
+  <section id="view-student" class="view">
+    <div class="head-row">
+      <div>
+        <button class="link" data-go="students">‹ All students</button>
+        <h1 id="spName">Student</h1>
+        <p class="muted" id="spMeta"></p>
+      </div>
+      <div class="row-gap wrap">
+        <button class="btn" id="spEdit">Edit details</button>
+        <button class="btn" id="spBoard">Open board</button>
+        <button class="btn" id="spMeet">Join Meet</button>
+        <button class="btn primary" id="spLog">+ Log class</button>
+      </div>
+    </div>
+    <div class="tabs" id="spTabs">
+      <button data-tab="progress" class="active">Progress</button>
+      <button data-tab="sessions">Classes</button>
+      <button data-tab="tests">Tests</button>
+      <button data-tab="docs">Documents</button>
+      <button data-tab="attention">Special attention</button>
+      <button data-tab="report">Report card</button>
+      <button data-tab="parent">Parent access</button>
+    </div>
+    <div id="spBody"></div>
+  </section>
+
+  <!-- WHITEBOARD -->
+  <section id="view-board" class="view board-view">
+    <div class="board-toolbar" id="boardToolbar">
+      <div class="tgroup">
+        <button class="tool active" data-tool="pen" title="Pen (P)">✏️</button>
+        <button class="tool" data-tool="highlighter" title="Highlighter (H)">🖍️</button>
+        <button class="tool" data-tool="eraser" title="Eraser (E)">🧽</button>
+        <button class="tool" data-tool="line" title="Line (L)">╱</button>
+        <button class="tool" data-tool="arrow" title="Arrow (A)">➜</button>
+        <button class="tool" data-tool="rect" title="Rectangle (R)">▭</button>
+        <button class="tool" data-tool="ellipse" title="Circle (C)">◯</button>
+        <button class="tool" data-tool="text" title="Text (T)">T</button>
+        <button class="tool" data-tool="laser" title="Laser pointer (K)">🔴</button>
+      </div>
+      <div class="tgroup" id="colorGroup"></div>
+      <div class="tgroup">
+        <select id="sizeSel" title="Thickness"><option value="2">Thin</option><option value="4" selected>Medium</option><option value="8">Thick</option><option value="16">Bold</option></select>
+        <select id="bgSel" title="Background"><option value="plain">Plain</option><option value="ruled">Ruled</option><option value="grid">Graph</option><option value="dark">Blackboard</option><option value="green">Greenboard</option></select>
+      </div>
+      <div class="tgroup">
+        <button class="tbtn" id="bUndo" title="Undo (Ctrl+Z)">↶</button>
+        <button class="tbtn" id="bRedo" title="Redo (Ctrl+Y)">↷</button>
+        <button class="tbtn" id="bClear" title="Clear page">🗑</button>
+      </div>
+      <div class="tgroup">
+        <label class="tbtn file" title="Open PDF / slides">📄 PDF<input type="file" id="fPdf" accept="application/pdf" hidden></label>
+        <label class="tbtn file" title="Insert image as page">🖼 Image<input type="file" id="fImg" accept="image/*" hidden></label>
+        <button class="tbtn" id="bMedia" title="Play a video">▶ Video</button>
+      </div>
+      <div class="tgroup">
+        <button class="tbtn" id="bPng" title="Save page as image">⬇ PNG</button>
+        <button class="tbtn" id="bPdf" title="Save all pages as PDF">⬇ PDF</button>
+        <button class="tbtn" id="bNewBoard" title="Start a fresh board">New board</button>
+        <button class="tbtn accent" id="bPresent" title="Full screen (F)">⛶ Present</button>
+      </div>
+    </div>
+    <div class="board-meta">
+      <div class="row-gap"><select id="boardOwner" title="Whose board"></select></div>
+      <div class="pager">
+        <button class="tbtn" id="pPrev">‹</button><span id="pInfo">1 / 1</span><button class="tbtn" id="pNext">›</button>
+        <button class="tbtn" id="pAdd">+ Page</button><button class="tbtn" id="pDel">− Page</button>
+      </div>
+    </div>
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+        <canvas id="inkCanvas" width="1920" height="1080"></canvas>
+        <canvas id="tmpCanvas" width="1920" height="1080"></canvas>
+        <div id="laserDot" class="laser hidden"></div>
+        <div id="mediaBox" class="media hidden">
+          <div class="media-bar"><span id="mediaTitle">Video</span><button class="tbtn" id="mediaClose">✕ Close</button></div>
+          <div id="mediaBody"></div>
+        </div>
+        <div class="present-pager"><button id="ppPrev">‹</button><span id="ppInfo"></span><button id="ppNext">›</button><button id="ppExit">✕</button></div>
+      </div>
+    </div>
+    <p class="hint">In Google Meet choose <b>Share screen → A tab</b> and pick this tab, so the student sees the board and hears videos with sound. Each student's board is saved separately on this computer.</p>
+  </section>
+
+  <!-- STUDIO -->
+  <section id="view-studio" class="view">
+    <div class="head-row"><h1>Notes &amp; Papers</h1></div>
+    <div class="notes-layout">
+      <aside class="notes-side">
+        <label>Prepare for<select id="nFor"></select></label>
+        <label>Class<select id="nClass"></select></label>
+        <label>Syllabus<select id="nSyl"><option>CBSE</option><option>Kerala State</option></select></label>
+        <label>Subject<select id="nSub"></select></label>
+        <div class="chap-head"><b>Chapters</b><button class="link" id="nEditChaps">Edit list</button></div>
+        <ul id="nChaps" class="chap-list"></ul>
+        <div id="nChapEdit" class="hidden">
+          <textarea id="nChapText" rows="10" placeholder="One chapter per line"></textarea>
+          <div class="row-gap"><button class="btn primary" id="nChapSave">Save</button><button class="btn" id="nChapAI">Suggest with AI</button></div>
+          <p class="muted small">Check AI-suggested chapters against the current textbook.</p>
+        </div>
+      </aside>
+      <div class="notes-main" id="studioEditor">
+        <div class="notes-head">
+          <div><h2 id="nTitle">Pick a chapter</h2><div class="muted small" id="nCrumb"></div></div>
+          <div class="row-gap wrap">
+            <select id="nBook"><option value="">Reference book: none</option></select>
+            <button class="btn" id="nLoadBooks" title="Load list from Google Drive">↻ Books</button>
+          </div>
+        </div>
+        <div class="kind-tabs" id="nKinds">
+          <button data-kind="notes" class="active">Key notes</button>
+          <button data-kind="exercise">Exercises</button>
+          <button data-kind="homework">Homework</button>
+          <button data-kind="revision">Revision sheet</button>
+          <button data-kind="quiz">Quiz / Test</button>
+        </div>
+        <div class="row-gap wrap gen-row">
+          <button class="btn primary" id="nGen">✨ Generate with AI</button>
+          <label class="inline">Level <select id="nLevel"><option value="support">Needs support</option><option value="average">Average</option><option value="good">Good</option><option value="advanced">Advanced</option></select></label>
+          <input id="nExtra" placeholder="Extra instruction (optional), e.g. 10 MCQs + 5 short answers, 25 marks">
+        </div>
+        <div id="nStatus" class="muted small"></div>
+        <div class="seg-tabs" id="nViewTabs"><button data-pv="0" class="active">Edit</button><button data-pv="1">Preview</button></div>
+        <textarea id="nBody" class="notes-body" placeholder="Type or generate here. Use # for headings, - for bullet points, **bold** for key words."></textarea>
+        <div id="nPreviewBox" class="notes-preview hidden"></div>
+        <div id="nQuizBox" class="hidden"></div>
+        <div class="row-gap wrap">
+          <button class="btn primary" id="nSave">Save</button>
+          <button class="btn" id="nPdf">⬇ Download PDF</button>
+          <button class="btn hidden" id="nKeyPdf">⬇ Answer key</button>
+          <button class="btn" id="nToBoard">Show on whiteboard</button>
+          <button class="btn" id="nSend">Send to student…</button>
+          <button class="btn hidden" id="nMakeTest">Assign as online test…</button>
+          <span id="nSaved" class="muted small"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTS -->
+  <section id="view-tests" class="view">
+    <div class="head-row">
+      <h1>Tests</h1>
+      <div class="row-gap"><button class="btn" id="tRefresh">↻ Refresh results</button><button class="btn primary" id="tPaper">+ Record paper test marks</button></div>
+    </div>
+    <div id="testList" class="table-wrap"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h1>Settings</h1>
+    <div class="settings-grid">
+      <div class="card">
+        <h3>Tutor</h3>
+        <label>Your name (shown to parents and on PDFs)<input id="sTutor"></label>
+        <label>Your phone (shown on PDFs)<input id="sPhone"></label>
+        <label>WhatsApp country code<input id="sCc" placeholder="91"></label>
+        <label>Google account that hosts Meet<input id="sMeetAcct" placeholder="mayakrishnadas@gmail.com"></label>
+        <button class="btn primary" id="sSaveTutor">Save</button>
+      </div>
+      <div class="card">
+        <h3>PIN lock</h3>
+        <p class="muted small">Asks for a PIN when this page opens on this browser.</p>
+        <label>New PIN (blank = remove)<input id="sPin" type="password" inputmode="numeric"></label>
+        <button class="btn primary" id="sSavePin">Set PIN</button>
+      </div>
+      <div class="card">
+        <h3>Google Sheet, Drive &amp; AI</h3>
+        <p class="muted small">Paste the Web App URL and secret key from your Apps Script (see setup guide). Everything then saves in mayakrishnadas@gmail.com and the parent portal, tests and AI start working.</p>
+        <label>Apps Script Web App URL<input id="sUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <label>Secret key<input id="sKey" type="password"></label>
+        <div class="row-gap"><button class="btn primary" id="sSaveSync">Save &amp; connect</button><button class="btn" id="sTest">Test</button></div>
+        <p id="sSyncMsg" class="small"></p>
+      </div>
+      <div class="card">
+        <h3>Parent portal link</h3>
+        <p class="muted small">Share this with parents. They log in with the student code and PIN from each student's "Parent access" tab.</p>
+        <input id="sPortal" readonly>
+        <button class="btn" id="sCopyPortal">Copy link</button>
+      </div>
+      <div class="card">
+        <h3>Backup</h3>
+        <p class="muted small">Download everything as a file, or restore from one.</p>
+        <div class="row-gap"><button class="btn" id="sExport">Download backup</button><label class="btn file">Restore<input type="file" id="sImport" accept="application/json" hidden></label></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Student dialog -->
+<dialog id="stuDlg" class="dlg">
+  <form method="dialog" id="stuForm">
+    <h2 id="stuDlgTitle">Add student</h2>
+    <div class="form-grid">
+      <label>Student name*<input name="name" required></label>
+      <label>Class*<select name="cls" required></select></label>
+      <label>Syllabus*<select name="syllabus"><option>CBSE</option><option>Kerala State</option></select></label>
+      <label>School<input name="school"></label>
+      <label>Parent name*<input name="parent" required></label>
+      <label>Parent WhatsApp number*<input name="parentPhone" inputmode="tel" placeholder="10-digit mobile" required></label>
+      <label>Second parent / guardian WhatsApp<input name="parentPhone2" inputmode="tel"></label>
+      <label>Student phone<input name="phone" inputmode="tel"></label>
+      <label>Student / parent Gmail (gets the Meet invite)<input name="email" type="email"></label>
+      <label>Monthly fee (₹)<input name="fee" type="number" min="0"></label>
+      <label>Start date<input name="start" type="date"></label>
+    </div>
+    <fieldset><legend>Subjects</legend><div id="subjBoxes" class="chips"></div><input id="subjOther" placeholder="Other subject (comma separated)"></fieldset>
+    <fieldset><legend>Learning level per subject</legend><p class="muted small" style="margin:0">All notes, exercises, homework and tests for this student are prepared at this level. You can change it any time.</p><div id="levelRows"></div></fieldset>
+    <fieldset><legend>Class timings</legend><div id="slotRows"></div><button type="button" class="btn" id="addSlot">+ Add timing</button></fieldset>
+    <fieldset><legend>Google Meet</legend>
+      <div class="row-gap wrap"><input name="meet" class="grow" placeholder="https://meet.google.com/abc-defg-hij"><button type="button" class="btn primary" id="btnCreateMeet">Create Meet link</button></div>
+      <p class="muted small" id="meetMsg" style="margin:0"></p>
+      <p class="muted small" style="margin:0">Creates a recurring class in mayakrishnadas@gmail.com's Google Calendar with a permanent Meet link for this student.</p>
+    </fieldset>
+    <label class="full">About the student<textarea name="remarks" rows="2" placeholder="Strengths, weak areas, exam dates…"></textarea></label>
+    <label class="check"><input type="checkbox" name="active" checked> Active student</label>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger hidden" id="stuDelete">Delete</button><span class="grow"></span>
+      <button type="button" class="btn" id="stuCancel">Cancel</button><button type="submit" class="btn primary">Save student</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Session dialog -->
+<dialog id="sesDlg" class="dlg">
+  <form method="dialog" id="sesForm">
+    <h2 id="sesTitle">Class record</h2>
+    <div class="form-grid">
+      <label>Student<select name="studentId" id="sesStudent"></select></label>
+      <label>Status<select name="status"><option value="present">Present</option><option value="absent">Absent</option><option value="leave">Leave informed</option><option value="cancelled">Cancelled by tutor</option></select></label>
+      <label>Date<input type="date" name="date" required></label>
+      <label>Time<input type="time" name="time" required></label>
+      <label>Duration (min)<input type="number" name="dur" min="15" step="15" value="60"></label>
+      <label>Subject<select name="subject" id="sesSubject"></select></label>
+      <label class="full">Topic covered<input name="topic" placeholder="e.g. Fractions – adding unlike fractions"></label>
+      <label class="full">Homework given<input name="homework"></label>
+      <label>Understanding<select name="score"><option value="">–</option><option value="5">5 – Excellent</option><option value="4">4 – Good</option><option value="3">3 – Average</option><option value="2">2 – Needs practice</option><option value="1">1 – Struggling</option></select></label>
+      <label>Previous homework<select name="hwDone"><option value="">–</option><option value="done">Done</option><option value="partial">Partly done</option><option value="not">Not done</option></select></label>
+      <label class="full">Session summary (goes to parent)<textarea name="summary" rows="3" placeholder="What we did today, how the student did"></textarea></label>
+      <label class="full">Special attention note<textarea name="attention" rows="2" placeholder="Something to watch or work on"></textarea></label>
+    </div>
+    <label class="check"><input type="checkbox" name="attShare"> Show the special attention note to the parent</label>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger hidden" id="sesDelete">Delete</button><span class="grow"></span>
+      <button type="button" class="btn" id="sesCancel">Cancel</button>
+      <button type="button" class="btn" id="sesSaveWa">Save &amp; WhatsApp parent</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Send dialog -->
+<dialog id="sendDlg" class="dlg small">
+  <form method="dialog">
+    <h2>Send to student</h2>
+    <p class="muted small" id="sendWhat"></p>
+    <label>Student<select id="sendStudent"></select></label>
+    <label class="check"><input type="checkbox" id="sendPortal" checked> Show in the parent portal</label>
+    <label>Message<textarea id="sendMsg" rows="4"></textarea></label>
+    <p class="muted small">WhatsApp opens with the message and a link to the PDF (saved in your Google Drive). On a phone you can use "Share file" to attach the PDF itself.</p>
+    <div class="dlg-actions"><span class="grow"></span>
+      <button type="button" class="btn" id="sendCancel">Cancel</button>
+      <button type="button" class="btn" id="sendShare">Share file</button>
+      <button type="button" class="btn primary" id="sendWa">Save &amp; WhatsApp</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Assign test dialog -->
+<dialog id="asgDlg" class="dlg small">
+  <form method="dialog">
+    <h2>Assign online test</h2>
+    <label>Test title<input id="asgTitle"></label>
+    <label>Student<select id="asgStudent"></select></label>
+    <div class="form-grid">
+      <label>Time limit (min)<input id="asgTime" type="number" min="5" value="30"></label>
+      <label>Due date<input id="asgDue" type="date"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="asgShow" checked> Show score to student right after submitting (MCQ part)</label>
+    <div class="dlg-actions"><span class="grow"></span>
+      <button type="button" class="btn" id="asgCancel">Cancel</button>
+      <button type="button" class="btn primary" id="asgOk">Assign &amp; WhatsApp link</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Generic dialog -->
+<dialog id="genDlg" class="dlg"><form method="dialog" id="genForm"></form></dialog>
+
+<!-- Video dialog -->
+<dialog id="vidDlg" class="dlg small">
+  <form method="dialog">
+    <h2>Play a video on the board</h2>
+    <label>YouTube link<input id="vidUrl" placeholder="https://youtu.be/..."></label>
+    <p class="muted small">or</p>
+    <label class="btn file">Choose a video file from this computer<input type="file" id="vidFile" accept="video/*" hidden></label>
+    <div class="dlg-actions"><span class="grow"></span><button type="button" class="btn" id="vidCancel">Cancel</button><button type="button" class="btn primary" id="vidPlay">Play link</button></div>
+  </form>
+</dialog>
+
+<!-- Quick Answer -->
+<button id="qaFab" class="qa-fab" title="Quick answer (Ctrl+K)">?</button>
+<aside id="qaPanel" class="qa-panel">
+  <div class="qa-top"><b>Quick answer</b><span class="muted small">Ctrl+K</span><span class="grow"></span><button class="tbtn qa-pop" id="qaPop" title="Open in a separate window – stays private while you share this tab in Meet">⧉ Pop out</button><button class="tbtn" id="qaClose">✕</button></div>
+  <div class="qa-ctx"><select id="qaStudent"></select><select id="qaSubject"></select></div>
+  <select id="qaBook" class="qa-book"><option value="">Reference book: none</option></select>
+  <input id="qaInput" placeholder="Student's question or a keyword…" autocomplete="off">
+  <div id="qaResults" class="qa-results"></div>
+</aside>
+
+<datalist id="subjList"></datalist>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/docs.js"></script>
+<script src="js/board.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

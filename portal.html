@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Progress · Tuition Desk</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal">
+
+<section id="login" class="p-login">
+  <div class="lock-card">
+    <div class="brand-mark big">TD</div>
+    <h2>Student progress</h2>
+    <p class="muted small">Parents and students: log in with the code and PIN shared by your tutor.</p>
+    <input id="lCode" placeholder="Student code (e.g. S1234)" autocapitalize="characters" autocomplete="username">
+    <input id="lPin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password">
+    <label class="check small"><input type="checkbox" id="lKeep" checked> Keep me logged in on this phone</label>
+    <button class="btn primary" id="lBtn">Log in</button>
+    <p class="err" id="lErr"></p>
+  </div>
+</section>
+
+<section id="app" class="hidden">
+  <header class="p-head">
+    <div><div class="p-name" id="pName"></div><div class="muted small" id="pMeta"></div></div>
+    <button class="btn sm" id="pOut">Log out</button>
+  </header>
+  <div class="p-join card" id="pJoin"></div>
+  <nav class="p-tabs" id="pTabs">
+    <button data-t="daily" class="active">Daily</button>
+    <button data-t="weekly">Weekly</button>
+    <button data-t="monthly">Monthly</button>
+    <button data-t="tests">Tests <span id="pTestBadge" class="dotc hidden"></span></button>
+    <button data-t="docs">Documents</button>
+  </nav>
+  <main id="pBody" class="p-body"></main>
+  <p class="p-foot muted small" id="pFoot"></p>
+</section>
+
+<section id="exam" class="exam hidden">
+  <header class="exam-head"><div><b id="xTitle"></b><div class="muted small" id="xMeta"></div></div><div class="timer" id="xTimer">--:--</div></header>
+  <div id="xBody" class="exam-body"></div>
+  <footer class="exam-foot"><span class="muted small" id="xProg"></span><button class="btn primary" id="xSubmit">Submit test</button></footer>
+</section>
+
+<div id="toast" class="toast"></div>
+<script src="js/config.js"></script>
+<script src="js/portal.js"></script>
+</body>
+</html>
