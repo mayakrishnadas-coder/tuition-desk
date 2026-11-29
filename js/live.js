@@ -161,15 +161,16 @@ const Live = (() => {
   function send(m) { if (dataConn && dataConn.open) dataConn.send(m); }
 
   /* ---------- modes & drawing ---------- */
-  async function setMode(m, quiet) {
+  async function setMode(m, quiet, thisTab) {
     if (m === 'camera' && !(cam && cam.getVideoTracks().length)) { toast('No camera found.'); return; }
     if (m === 'screen' && !screen) {
       try {
-        screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: true, selfBrowserSurface: 'include', systemAudio: 'include' });
+        screen = await navigator.mediaDevices.getDisplayMedia(Object.assign({ video: { frameRate: 15 }, audio: true, selfBrowserSurface: 'include', systemAudio: 'include' }, thisTab ? { preferCurrentTab: true } : {}));
       } catch (e) { toast('Screen sharing was cancelled.'); return; }
       scrVid.srcObject = screen; scrVid.play().catch(() => {});
       if (screen.getAudioTracks().length && actx) actx.createMediaStreamSource(new MediaStream(screen.getAudioTracks())).connect(dest);
       screen.getVideoTracks()[0].addEventListener('ended', () => { screen = null; if (mode === 'screen') setMode('board'); });
+      if (!screen.getAudioTracks().length) toast('Sharing without sound. To include video sound, stop and share again with “Also share tab audio” ticked.', 7000);
     }
     if (m !== 'screen' && screen && !quiet) { screen.getTracks().forEach(t => t.stop()); screen = null; }
     mode = m;
@@ -229,8 +230,28 @@ const Live = (() => {
     document.addEventListener('board-media', e => {
       const m = e.detail; if (!actx || !m) return;
       if (m.kind === 'video') { try { const src = actx.createMediaElementSource(m.el); src.connect(dest); src.connect(actx.destination); m.el.muted = false; } catch (err) {} }
-      if (m.kind === 'youtube' && mode !== 'screen') toastAction('To show YouTube with sound, share your screen.', 'Share screen', () => setMode('screen'));
+      if (m.kind === 'youtube' && mode !== 'screen') ytGuide();
     });
+  }
+  /* YouTube can't be sent directly – guide the tutor to share this tab with audio */
+  function ytGuide() {
+    let d = $('ytGuide');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'ytGuide'; d.className = 'dlg small';
+      d.innerHTML = `<form method="dialog"><h2>Show this YouTube video to the student</h2>
+        <p class="muted small" style="margin:0">YouTube videos can't go straight to the student's screen. Share this tab instead – it takes 5 seconds:</p>
+        <ol class="yt-steps">
+          <li>Press <b>Share screen now</b> below.</li>
+          <li>Chrome asks what to share – choose <b>this tab (Tuition Desk)</b>.</li>
+          <li><b>Tick “Also share tab audio”</b> so the student hears the video.</li>
+          <li>Press <b>Share</b>, then play the video.</li>
+          <li>When finished, close the video (✕) and press <b>🧑‍🏫 Whiteboard</b>.</li>
+        </ol>
+        <div class="dlg-actions"><button type="button" class="btn" data-yt="no">Not now</button><span class="grow"></span><button type="button" class="btn primary" data-yt="go">🖥 Share screen now</button></div></form>`;
+      document.body.appendChild(d);
+      d.addEventListener('click', e => { const b = e.target.closest('[data-yt]'); if (!b) return; d.close(); if (b.dataset.yt === 'go') setMode('screen', false, true); });
+    }
+    if (!d.open) d.showModal();
   }
   function toastAction(msg, label, fn) {
     const t = $('toast'); t.innerHTML = ''; t.append(msg + ' '); const b = document.createElement('button'); b.className = 'toast-btn'; b.textContent = label; b.onclick = () => { t.classList.remove('show'); fn(); }; t.append(b);

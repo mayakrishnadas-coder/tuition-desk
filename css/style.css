@@ -390,3 +390,5 @@ body.is-demo .practice-link{display:none}
 .meter{width:42px;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;display:inline-block}
 .meter i{display:block;height:100%;width:0;background:#22c55e;transition:width .12s}
 @media (max-width:900px){.audio-ctl input[type=range]{width:54px}}
+.yt-steps{margin:4px 0 0;padding-left:22px;line-height:1.7;font-size:14px}
+.yt-steps li::marker{color:var(--accent);font-weight:700}
